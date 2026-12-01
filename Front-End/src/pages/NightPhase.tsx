@@ -70,7 +70,7 @@ function NightPhase() {
   const storeInitialActiveRole = useGameStore((s) => s.initialActiveRole);
   const currentActiveRoleStartedAt = useGameStore((s) => s.currentActiveRoleStartedAt);
   const storeLastActionResult = useGameStore((s) => s.lastActionResult);
-  const myRole = useGameStore((s) => s.roleName) || "";
+  const myRole = useGameStore((s) => s.originalRole) || useGameStore((s) => s.roleName) || "";
 
   const [showSplash, setShowSplash] = useState(!hasAlreadyActed);
   const [actionResult, setActionResult] = useState<Record<string, unknown> | null>(hasAlreadyActed ? storeLastActionResult : null);
@@ -81,7 +81,7 @@ function NightPhase() {
   const [showPhaseInfo, setShowPhaseInfo] = useState(false);
 
   // Clone two-phase state
-  const cloneResult: CloneResult | null = null;
+  const cloneResult = (myRole.toLowerCase() === "clone" && storeLastActionResult && "clonedRole" in storeLastActionResult ? storeLastActionResult as unknown as CloneResult : null);
   const awaitingCloneResultRef = useRef(false);
 
   // Queue-level tracking
@@ -125,9 +125,9 @@ function NightPhase() {
       setQueueTimer(0);
       return;
     }
-    const seconds = roleQueue.find(r => r.roleName === storeInitialActiveRole)?.seconds ?? 10;
+    const seconds = roleQueue.find(r => r.roleName.toLowerCase() === storeInitialActiveRole.toLowerCase())?.seconds ?? 10;
     const tick = () => {
-      const elapsed = Math.floor((Date.now() - currentActiveRoleStartedAt) / 1000);
+      const elapsed = Math.floor(Math.max(0, Date.now() - currentActiveRoleStartedAt) / 1000);
       const remaining = Math.max(seconds - elapsed, 0);
       setRoleTimer(remaining);
       setQueueTimer(remaining);
@@ -202,7 +202,7 @@ function NightPhase() {
   const roleLower = myRole.toLowerCase();
   const hasPersistentAction = ROLES_WITH_PERSISTENT_ACTION.has(roleLower);
 
-  const showActionComponent = !showSplash && (isMyTurn || hasAlreadyActed || hasPersistentAction);
+  const showActionComponent = isMyTurn || hasAlreadyActed || hasPersistentAction;
   const showGenericResult = hasAlreadyActed && actionResult && !hasPersistentAction;
 
   // ===== RENDER =====

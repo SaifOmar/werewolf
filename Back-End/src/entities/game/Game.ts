@@ -53,6 +53,7 @@ export class Game {
   minimumPlayers: number = MIN_PLAYERS;
   maxPlayers: number = MAX_PLAYERS;
   roleQueue: string[] = [];
+  roleQueueIndex: number = 0;
   currentGameRolesMap: Map<string, number> = new Map();
   currentTimerSec: number;
   host: PlayerId;
@@ -322,6 +323,7 @@ export class Game {
       this.groundRoles,
       this.nightManager.getRoleTimers(),
     );
+    this.roleQueueIndex = 0;
 
     this.phase = Phase.Role;
     this.roleRevealEndsAt = Date.now() + 30000;
@@ -380,10 +382,11 @@ export class Game {
     console.log(
       `✅ ${player.name} (${roleName}) performed action. Remaining for ${roleName}: ${remaining}`,
     );
+    this.emit();
   }
 
   nextAction(): any {
-    const nextRoleAction = this.roleQueue.shift();
+    const nextRoleAction = this.roleQueue[this.roleQueueIndex++];
     if (nextRoleAction === undefined) {
       return;
     }
@@ -481,6 +484,8 @@ export class Game {
     }
     if (this.votes.length === this.players.length) {
       this.finish();
+    } else {
+      this.emit();
     }
   }
 
@@ -557,6 +562,7 @@ export class Game {
     }
 
     this.startedAt = null;
+    this.roleQueueIndex = 0;
     this.isDraw = false;
     this.eliminatedPlayerId = null;
     this.allPlayersReady = false;

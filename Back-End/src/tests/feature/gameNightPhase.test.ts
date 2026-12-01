@@ -40,6 +40,21 @@ describe("Game Night Phase Feature Tests", () => {
     game.phase = Phase.Night;
   });
 
+  it("keeps the night queue intact and emits after a player performs an action", () => {
+    game.roleQueue = ["Werewolf", "Seer"];
+    expect(game.nextAction()).toBe("Werewolf");
+    expect(game.roleQueue).toEqual(["Werewolf", "Seer"]);
+    expect(game.nextAction()).toBe("Seer");
+    expect(game.roleQueue).toEqual(["Werewolf", "Seer"]);
+
+    const player = new Player("Werewolf Player");
+    player.AddRole(new Werewolf());
+    game.players = [player];
+    game.emit = jest.fn();
+    game.playerPerformAction(player.id);
+    expect(game.emit).toHaveBeenCalledTimes(1);
+  });
+
   describe("Full Game Night Simulation", () => {
     it("should execute a complete night phase with all role actions in sequence", () => {
       // Setup: Create a game with all major role types

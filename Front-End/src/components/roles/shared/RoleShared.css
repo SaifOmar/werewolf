@@ -362,7 +362,6 @@
   justify-content: center;
   flex-shrink: 0;
   text-align: center;
-  display: none;
 }
 
 .role-btn {
@@ -412,7 +411,6 @@
   letter-spacing: 3px;
   color: var(--color-gold);
   animation: rolePulse 2s ease-in-out infinite;
-  display: none;
 }
 
 .role-bottom-status--done {
@@ -420,7 +418,6 @@
   font-family: var(--font-body);
   letter-spacing: 1px;
   animation: none;
-  display: none;
 }
 
 .role-bottom-hint {
@@ -428,7 +425,6 @@
   font-family: var(--font-body);
   color: #5a4a30;
   letter-spacing: 1px;
-  display: none;
 }
 
 @keyframes rolePulse {

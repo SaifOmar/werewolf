@@ -25,6 +25,7 @@ export class NightPhaseManager {
 
   private nightMainTimer: ReturnType<typeof setTimeout> | null = null;
   private roleSlotTimer: ReturnType<typeof setTimeout> | null = null;
+  private initialNightTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private host: Game) { }
 
@@ -60,7 +61,8 @@ export class NightPhaseManager {
       this.forceEndNight();
     }, mainTimerSeconds * 1000);
 
-    setTimeout(() => {
+    this.initialNightTimer = setTimeout(() => {
+      this.initialNightTimer = null;
       this.advanceToNextRole();
     }, 1000);
   }
@@ -301,6 +303,10 @@ export class NightPhaseManager {
   }
 
   clearTimers(): void {
+    if (this.initialNightTimer) {
+      clearTimeout(this.initialNightTimer);
+      this.initialNightTimer = null;
+    }
     if (this.roleSlotTimer) {
       clearTimeout(this.roleSlotTimer);
       this.roleSlotTimer = null;

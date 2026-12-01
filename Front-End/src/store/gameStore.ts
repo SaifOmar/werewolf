@@ -28,6 +28,7 @@ export interface GameStore {
 
   // Role info
   roleName: string | null;
+  originalRole: string | null;
   roleTeam: string | null;
   roleDescription: string | null;
   hasConfirmedRole: boolean;
@@ -88,6 +89,7 @@ const initialState = {
   isHost: false,
   phase: "home" as const,
   roleName: null,
+  originalRole: null,
   roleTeam: null,
   roleDescription: null,
   hasConfirmedRole: false,
@@ -186,6 +188,7 @@ export const useGameStore = create<GameStore>()(
             phase: snapshot.phase === "endGame" ? "results" : snapshot.phase,
 
             roleName: priv?.currentRole ?? priv?.originalRole ?? null,
+            originalRole: priv?.originalRole ?? null,
             roleTeam: priv?.roleTeam ?? null,
             roleDescription: priv?.roleDescription ?? null,
 
