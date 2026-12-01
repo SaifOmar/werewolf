@@ -36,7 +36,7 @@ describe("Role Tests", () => {
   let game: Game;
 
   beforeEach(() => {
-    game = new Game(mockLogger as any);
+    game = new Game(mockLogger as any, { sockets: { sockets: new Map() } } as any);
     game.phase = Phase.Night;
     // Don't pre-populate players - tests will add them as needed
     game.players = [];

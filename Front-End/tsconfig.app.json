@@ -24,5 +24,10 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/contexts/VoiceConext.tsx", // Disabled until LiveKit SFU voice (SAI-36)
+    "src/pages/Rtc.tsx", // Disabled until LiveKit SFU voice (SAI-36)
+    "src/components/VoiceChat.tsx" // Legacy voice component imports VoiceConext
+  ]
 }

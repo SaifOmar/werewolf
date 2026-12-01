@@ -62,9 +62,7 @@ function NightPhase() {
   const { gameCode } = useParams();
   const navigate = useNavigate();
 
-  const playerName = useGameStore((s) => s.playerName) || "Unknown";
   const playerId = useGameStore((s) => s.playerId) || "";
-  const isHost = useGameStore((s) => s.isHost);
   const hasAlreadyActed = useGameStore((s) => s.hasPerformedAction);
   const roleQueue = useGameStore((s) => s.roleQueue);
   const storeGroundCards = useGameStore((s) => s.groundCards);
@@ -83,7 +81,7 @@ function NightPhase() {
   const [showPhaseInfo, setShowPhaseInfo] = useState(false);
 
   // Clone two-phase state
-  const [cloneResult, setCloneResult] = useState<CloneResult | null>(null);
+  const cloneResult: CloneResult | null = null;
   const awaitingCloneResultRef = useRef(false);
 
   // Queue-level tracking

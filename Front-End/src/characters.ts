@@ -39,7 +39,7 @@ export const characters: CharacterData[] = [
   {
     id: "werewolf",
     name: "Werewolf",
-    team: "villain",
+    team: Team.Villain,
     title: "The Beast Among Us",
     description:
       "A creature of the night hiding in plain sight. When darkness falls, the beast awakens and hunts with its pack.",
@@ -51,7 +51,7 @@ export const characters: CharacterData[] = [
   {
     id: "minion",
     name: "Minion",
-    team: "villain",
+    team: Team.Villain,
     title: "The Shadow Servant",
     description:
       "A devoted servant sworn to the wolves. He knows their faces in the dark, yet remains unseen.",
@@ -63,7 +63,7 @@ export const characters: CharacterData[] = [
   {
     id: "seer",
     name: "Seer",
-    team: "village",
+    team: Team.Village,
     title: "The All-Seeing Eye",
     description:
       "Gifted with visions beyond mortal sight. The Seer peers into hidden souls, seeking truth in whispers and shadows.",
@@ -75,7 +75,7 @@ export const characters: CharacterData[] = [
   {
     id: "robber",
     name: "Robber",
-    team: "village",
+    team: Team.Village,
     title: "The Night Thief",
     description:
       "A sly thief who steals more than gold. In the silence of night, he trades identities and wakes unsure of the face he now wears.",
@@ -87,7 +87,7 @@ export const characters: CharacterData[] = [
   {
     id: "troublemaker",
     name: "Troublemaker",
-    team: "village",
+    team: Team.Village,
     title: "The Chaos Weaver",
     description:
       "She thrives in confusion and delight. With careless hands she twists fate, swapping destinies while laughter echoes in the dark.",
@@ -99,7 +99,7 @@ export const characters: CharacterData[] = [
   {
     id: "mason",
     name: "Mason",
-    team: "village",
+    team: Team.Village,
     title: "The Sworn Brother",
     description:
       "Bound by oath and silent trust, Masons recognize their own. In a village filled with lies, their shared loyalty never breaks.",
@@ -111,7 +111,7 @@ export const characters: CharacterData[] = [
   {
     id: "drunk",
     name: "Drunk",
-    team: "village",
+    team: Team.Village,
     title: "The Lost Soul",
     description:
       "Lost in haze and heavy drink, the Drunk stumbles through fate. By morning, the role once held may be gone without notice.",
@@ -123,7 +123,7 @@ export const characters: CharacterData[] = [
   {
     id: "insomniac",
     name: "Insomniac",
-    team: "village",
+    team: Team.Village,
     title: "The Sleepless Watcher",
     description:
       "Sleep never comes to this soul. While others scheme in darkness, the Insomniac waits to see what remains by dawn.",
@@ -135,7 +135,7 @@ export const characters: CharacterData[] = [
   {
     id: "clone",
     name: "Clone",
-    team: "village",
+    team: Team.Village,
     title: "The Mimic",
     description:
       "A blank reflection seeking identity. The Clone mirrors another's fate, becoming what it sees and living that borrowed truth.",
@@ -147,7 +147,7 @@ export const characters: CharacterData[] = [
   {
     id: "joker",
     name: "Joker",
-    team: "neutral",
+    team: Team.Neutral,
     title: "The Wild Card",
     description:
       "Madness wrapped in a grin. The Joker thrives on chaos, claiming victory only through chosen defeat.",
@@ -159,7 +159,7 @@ export const characters: CharacterData[] = [
   {
     id: "warlock",
     name: "Warlock",
-    team: "village",
+    team: Team.Village,
     title: "The Hex Caster",
     description:
       "A master of dark enchantments who twists fate from the shadows. With a flick of his wrist, he curses another's identity into the unknown.",
@@ -171,7 +171,7 @@ export const characters: CharacterData[] = [
   {
     id: "oracle",
     name: "Oracle",
-    team: "village",
+    team: Team.Village,
     title: "The Whispering Seer",
     description:
       "Visions come unbidden to the Oracle. Fragments of the night's secrets echo through his mind a stolen role, a hidden wolf, a broken bond.",

@@ -25,7 +25,7 @@ export interface ClientToServerEvents {
   playerReady: (data: { gameCode: string; playerId: PlayerId; ready: boolean }) => void;
   kickPlayer: (data: { gameCode: string; hostId: PlayerId; kickedPlayerId: PlayerId }) => void;
   settingsUpdate: (data: { gameCode: string; playerId: PlayerId; settings: Settings }) => void;
-  pingMeasure: (data: { gameCode: string; playerId: string }) => void;
+  pingMeasure: (data: { gameCode: string; playerId: string }, callback?: () => void) => void;
   reportPing: (data: { gameCode: string; playerId: string; ping: number }) => void;
   forceVotes: (data: { gameCode: string; playerId: string }) => void;
   changeName: (data: { gameCode: string; playerId: string; newName: string }) => void;

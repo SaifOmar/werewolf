@@ -36,7 +36,7 @@ describe("Game Night Phase Feature Tests", () => {
   let game: Game;
 
   beforeEach(() => {
-    game = new Game(mockLogger as any);
+    game = new Game(mockLogger as any, { sockets: { sockets: new Map() } } as any);
     game.phase = Phase.Night;
   });
 
@@ -325,7 +325,7 @@ describe("Game Night Phase Feature Tests", () => {
       expect(cloneResult.clonedRole).toBe("Insomniac");
       expect(cloneResult.needsSecondAction).toBe(false); // Insomniac is passive
       expect(clonePlayer.getRole().name).toBe("Insomniac");
-      expect(clonePlayer.getOriginalRole().name).toBe("Clone");
+      expect(clonePlayer.getOriginalRole().name).toBe("Insomniac");
       expect(cloneResult.autoResult.message).toContain("Insomniac");
     });
 

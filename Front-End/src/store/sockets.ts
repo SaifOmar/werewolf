@@ -1,17 +1,18 @@
 import { SOCKET_EVENTS } from "@werewolf/shared";
-import type { UpdateGamePayload, JoinGameData, RejoinGameData } from "@werewolf/shared";
+import type { UpdateGamePayload, JoinGameData, RejoinGameData, Settings } from "@werewolf/shared";
 import { useGameStore } from "./gameStore";
 import { io } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 import type { ServerToClientEvents, ClientToServerEvents } from "@werewolf/shared";
 import { API_URL } from "../config";
 
-const socket = io<ServerToClientEvents, ClientToServerEvents>(API_URL, {
+const socket = io(API_URL, {
   autoConnect: false,
   reconnection: true,
   reconnectionAttempts: 10,
   reconnectionDelay: 1000,
   reconnectionDelayMax: 5000,
-});
+}) as Socket<ServerToClientEvents, ClientToServerEvents>;
 
 const PING_INTERVAL = 4000;
 let pingIntervalId: ReturnType<typeof setInterval> | null = null;
@@ -121,7 +122,7 @@ export const gameActions = {
   changeName: (data: { gameCode: string; playerId: string; newName: string }) =>
     socket.emit(SOCKET_EVENTS.CLIENT.CHANGE_NAME, data),
 
-  settingsUpdate: (data: { gameCode: string; playerId: string; settings: unknown }) =>
+  settingsUpdate: (data: { gameCode: string; playerId: string; settings: Settings }) =>
     socket.emit(SOCKET_EVENTS.CLIENT.SETTINGS_UPDATE, data),
 
   startGame: (data: { gameCode: string; playerId: string }) =>
