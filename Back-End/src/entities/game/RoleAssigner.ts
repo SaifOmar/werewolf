@@ -107,24 +107,15 @@ export class RoleAssigner {
     return roleOrder;
   }
 
-  buildActiveRoleQueue(players: Player[], groundRoles: Role[], roleTimers: Map<string, number>): string[] {
+  buildActiveRoleQueue(roleTimers: Map<string, number>): string[] {
     const roleOrder = [ROLE_NAMES.WEREWOLF, ROLE_NAMES.MINION, ROLE_NAMES.CLONE, ROLE_NAMES.SEER, ROLE_NAMES.MASON, ROLE_NAMES.ROBBER, ROLE_NAMES.TROUBLEMAKER, ROLE_NAMES.DRUNK, ROLE_NAMES.WARLOCK, ROLE_NAMES.INSOMNIAC, ROLE_NAMES.JOKER, ROLE_NAMES.ORACLE];
 
-    const rolesInGame = new Set<string>();
-    players.forEach((p) => rolesInGame.add(p.getOriginalRole().name));
-    groundRoles.forEach((r) => rolesInGame.add(r.name));
-
-    const activeQueue = roleOrder.filter((roleName) => rolesInGame.has(roleName));
-
-    console.log(`🎭 Roles in game: ${Array.from(rolesInGame).join(", ")}`);
-    console.log(`📋 Active role queue: ${activeQueue.join(", ")}`);
-
     let totalTime = 0;
-    activeQueue.forEach((role) => {
+    roleOrder.forEach((role) => {
       totalTime += roleTimers.get(role) || 10;
     });
     console.log(`⏱️ Total night duration: ${totalTime}s`);
 
-    return activeQueue;
+    return roleOrder;
   }
 }

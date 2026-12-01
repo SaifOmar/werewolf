@@ -412,8 +412,6 @@ export class Game {
     this.groundRoles = this.availableRoles.slice(0, this.numberOfGroundRoles);
 
     this.roleQueue = this.roleAssigner.buildActiveRoleQueue(
-      this.players,
-      this.groundRoles,
       this.nightManager.getRoleTimers(),
     );
     this.roleQueueIndex = 0;

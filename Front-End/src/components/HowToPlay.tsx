@@ -177,7 +177,7 @@ function HowToPlay({ onClose }: Props) {
                   </div>
                 ))}
               </div>
-              <p className="htp-note">Only roles that are in the current game will be called. Roles not in play are skipped.</p>
+              <p className="htp-note">Every role slot runs for its full timer, whether or not that role is in the game.</p>
             </div>
           )}
 
