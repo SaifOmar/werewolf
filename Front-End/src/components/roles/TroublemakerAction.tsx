@@ -8,6 +8,8 @@ import "./TroublemakerAction.css";
 // ===== TYPES =====
 
 interface TroublemakerResult {
+  player1Id?: string;
+  player2Id?: string;
   player1Name: string;
   player2Name: string;
   message?: string;
@@ -45,34 +47,30 @@ function TroublemakerAction({ onAction, locked = false, playerId, players, actio
   // Resolve targets on rejoin
   useEffect(() => {
     if (!isRejoin || !actionResult) return;
-    const p1 = players.find((p) => p.name === actionResult.player1Name);
-    const p2 = players.find((p) => p.name === actionResult.player2Name);
-    setTimeout(() => {
+    const p1 = (actionResult.player1Id && players.find((p) => p.id === actionResult.player1Id)) || players.find((p) => p.name === actionResult.player1Name);
+    const p2 = (actionResult.player2Id && players.find((p) => p.id === actionResult.player2Id)) || players.find((p) => p.name === actionResult.player2Name);
+    const t = setTimeout(() => {
       if (p1) setTarget1Id(p1.id);
       if (p2) setTarget2Id(p2.id);
     }, 0);
+    return () => clearTimeout(t);
   }, [isRejoin, actionResult, players]);
 
   // Process result — handles both manual and auto-action
   useEffect(() => {
     if (!actionResult || hasProcessedResult.current) return;
-    hasProcessedResult.current = true;
 
     // Resolve targets from result if not already set (auto-action case)
     let t1Id = target1Id;
     let t2Id = target2Id;
 
-    if (!t1Id && actionResult.player1Name) {
-      const p = players.find((pl) => pl.name === actionResult.player1Name);
-      if (p) {
-        t1Id = p.id;
-      }
+    if (!t1Id) {
+      const p = (actionResult.player1Id && players.find((pl) => pl.id === actionResult.player1Id)) || players.find((pl) => pl.name === actionResult.player1Name);
+      if (p) t1Id = p.id;
     }
-    if (!t2Id && actionResult.player2Name) {
-      const p = players.find((pl) => pl.name === actionResult.player2Name);
-      if (p) {
-        t2Id = p.id;
-      }
+    if (!t2Id) {
+      const p = (actionResult.player2Id && players.find((pl) => pl.id === actionResult.player2Id)) || players.find((pl) => pl.name === actionResult.player2Name);
+      if (p) t2Id = p.id;
     }
 
     if (phase === "done") return;
@@ -81,14 +79,20 @@ function TroublemakerAction({ onAction, locked = false, playerId, players, actio
     const resolvedT1 = t1Id;
     const resolvedT2 = t2Id;
 
-    setTimeout(() => {
+    const t0 = setTimeout(() => {
       setTarget1Id(resolvedT1);
       setTarget2Id(resolvedT2);
       setPhase("swap");
     }, 0);
 
-    const t = setTimeout(() => setPhase("done"), 900);
-    return () => clearTimeout(t);
+    const t1 = setTimeout(() => {
+      hasProcessedResult.current = true;
+      setPhase("done");
+    }, 900);
+    return () => {
+      clearTimeout(t0);
+      clearTimeout(t1);
+    };
   }, [actionResult, players]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePlayerClick = (clickedId: string) => {

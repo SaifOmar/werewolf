@@ -39,7 +39,7 @@ function DrunkAction({ onAction, locked = false, playerId, players, groundCards,
 
   const selfIndex = players.findIndex((p) => p.id === playerId);
   const playerPositions = getCirclePositions(players.length, selfIndex);
-  const selfPos = playerPositions[selfIndex];
+  const selfPos = selfIndex >= 0 ? playerPositions[selfIndex] : { x: 50, y: 80 };
 
   const visibleGround = groundCards.slice(0, 3);
 
@@ -51,29 +51,42 @@ function DrunkAction({ onAction, locked = false, playerId, players, groundCards,
 
   const selectedGroundIndex = selectedGroundId ? visibleGround.findIndex((gc) => gc.id === selectedGroundId) : -1;
 
-  // Process result — handles auto-action (AFK timeout)
+  // Process result — handles both manual submit and auto-action (AFK timeout)
   useEffect(() => {
     if (!actionResult || hasProcessedResult.current) return;
-    hasProcessedResult.current = true;
     if (phase === "done") return;
 
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const isAutoAction = !selectedGroundId;
 
     if (isAutoAction) {
       const randomGround = visibleGround[Math.floor(Math.random() * visibleGround.length)];
 
-      setTimeout(() => {
-        if (randomGround) {
-          setSelectedGroundId(randomGround.id);
-        }
-        setPhase("submitted");
-      }, 0);
+      timers.push(
+        setTimeout(() => {
+          if (randomGround) {
+            setSelectedGroundId(randomGround.id);
+          }
+          setPhase("submitted");
+        }, 0),
+      );
+    }
 
+    timers.push(
       setTimeout(() => {
         setPhase("swap");
-        setTimeout(() => setPhase("done"), 900);
-      }, 100);
-    }
+        timers.push(
+          setTimeout(() => {
+            hasProcessedResult.current = true;
+            setPhase("done");
+          }, 900),
+        );
+      }, isAutoAction ? 100 : 0),
+    );
+
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [actionResult]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGroundClick = (groundId: string) => {
@@ -83,14 +96,6 @@ function DrunkAction({ onAction, locked = false, playerId, players, groundCards,
     setPhase("submitted");
     onAction({ type: "drunk", targetRoleId: groundId });
   };
-
-  // Manual action: animate swap when result arrives
-  useEffect(() => {
-    if (phase !== "submitted" || !actionResult) return;
-    setPhase("swap");
-    const t = setTimeout(() => setPhase("done"), 900);
-    return () => clearTimeout(t);
-  }, [phase, actionResult]);
 
   const openModal = useCallback((image: string, name: string, subtitle?: string) => {
     setModalImage(image);

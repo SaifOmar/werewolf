@@ -87,7 +87,6 @@ function CloneAction({ playerId, locked = false, players, groundCards, onAction,
   // Process clone result — morph animation then transition to phase 2
   useEffect(() => {
     if (!cloneResult || hasProcessedCloneResult.current) return;
-    hasProcessedCloneResult.current = true;
 
     const morphTimer = setTimeout(() => {
       if (!mountedRef.current) return;
@@ -106,6 +105,7 @@ function CloneAction({ playerId, locked = false, players, groundCards, onAction,
 
     const phaseTimer = setTimeout(() => {
       if (!mountedRef.current) return;
+      hasProcessedCloneResult.current = true;
       setPhase("phase2");
     }, 2000);
 

@@ -57,10 +57,11 @@ function RobberAction({ onAction, locked = false, playerId, players, actionResul
     if (!resolvedTargetId) return;
 
     autoActionTargetRef.current = resolvedTargetId;
-    setTimeout(() => {
+    const t = setTimeout(() => {
       setTargetId(resolvedTargetId);
       setPhase("submitted");
     }, 0);
+    return () => clearTimeout(t);
   }, [actionResult, targetId]);
 
   // Step 2: Once targetId is set and rendered, start the animation
@@ -68,39 +69,43 @@ function RobberAction({ onAction, locked = false, playerId, players, actionResul
     if (!actionResult || hasProcessedResult.current) return;
     if (!targetId) return;
 
-    hasProcessedResult.current = true;
-
-    // Small delay so the target card renders at its original position first
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const isAutoAction = autoActionTargetRef.current !== null;
     const startDelay = isAutoAction ? 100 : 0;
 
-    const t0 = setTimeout(() => {
-      setPhase("reveal");
+    timers.push(
+      setTimeout(() => {
+        setPhase("reveal");
 
-      const t1 = setTimeout(() => {
-        setPhase("swap");
-
-        const t2 = setTimeout(() => {
-          setPhase("done");
-
+        timers.push(
           setTimeout(() => {
-            if (hasAutoModalFired.current) return;
-            hasAutoModalFired.current = true;
-            const targetPlayer = players.find((p) => p.id === targetId);
-            setModalImage(getFullCardImage(actionResult.newRole));
-            setModalName(actionResult.newRole);
-            setModalSubtitle(targetPlayer?.name);
-            setModalOpen(true);
-          }, 400);
-        }, 900);
+            setPhase("swap");
 
-        return () => clearTimeout(t2);
-      }, 900);
+            timers.push(
+              setTimeout(() => {
+                hasProcessedResult.current = true;
+                setPhase("done");
 
-      return () => clearTimeout(t1);
-    }, startDelay);
+                timers.push(
+                  setTimeout(() => {
+                    if (hasAutoModalFired.current) return;
+                    hasAutoModalFired.current = true;
+                    setModalImage(getFullCardImage(actionResult.newRole));
+                    setModalName(actionResult.newRole);
+                    setModalSubtitle("You");
+                    setModalOpen(true);
+                  }, 400),
+                );
+              }, 900),
+            );
+          }, 900),
+        );
+      }, startDelay),
+    );
 
-    return () => clearTimeout(t0);
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [actionResult, targetId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePlayerClick = (clickedId: string) => {
@@ -113,11 +118,11 @@ function RobberAction({ onAction, locked = false, playerId, players, actionResul
 
   const getSlotPosition = (playerIndex: number): { x: number; y: number } => {
     const shouldSwap = phase === "swap" || phase === "done";
-    if (shouldSwap && targetIndex >= 0) {
+    if (shouldSwap && targetIndex >= 0 && selfIndex >= 0) {
       if (playerIndex === selfIndex) return positions[targetIndex];
       if (playerIndex === targetIndex) return positions[selfIndex];
     }
-    return positions[playerIndex];
+    return positions[playerIndex] ?? { x: 50, y: 50 };
   };
 
   const openModal = useCallback((image: string, name: string, subtitle?: string) => {
@@ -179,12 +184,15 @@ function RobberAction({ onAction, locked = false, playerId, players, actionResul
                   isSelf
                     ? (e) => {
                         e.stopPropagation();
-                        openModal(getFullCardImage("robber"), "Robber", "You");
+                        const swappedTargetName = players.find((p) => p.id === targetId)?.name;
+                        const label = phase === "swap" || phase === "done" ? swappedTargetName || "Target" : "You";
+                        openModal(getFullCardImage("robber"), "Robber", label);
                       }
                     : showFace && !locked
                       ? (e) => {
                           e.stopPropagation();
-                          openModal(getFullCardImage(faceRole), faceAlt, player.name);
+                          const label = phase === "swap" || phase === "done" ? "You" : player.name;
+                          openModal(getFullCardImage(faceRole), faceAlt, label);
                         }
                       : undefined
                 }

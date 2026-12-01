@@ -49,14 +49,18 @@ function InsomniacAction({ onAction, locked = false, actionResult, autoSubmitted
     if (!actionResult || hasProcessedResult.current) return;
     if (!isValidResult(actionResult)) return;
 
-    hasProcessedResult.current = true;
-
-    setTimeout(() => {
+    const t0 = setTimeout(() => {
       setPhase("reveal");
     }, 0);
 
-    const timer = setTimeout(() => setPhase("done"), 1200);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      hasProcessedResult.current = true;
+      setPhase("done");
+    }, 1200);
+    return () => {
+      clearTimeout(t0);
+      clearTimeout(timer);
+    };
   }, [actionResult]);
 
   const handleWakeUp = () => {

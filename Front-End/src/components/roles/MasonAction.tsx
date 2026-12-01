@@ -45,45 +45,57 @@ function MasonAction({ onAction, locked = false, playerId, players, actionResult
 
   useEffect(() => {
     if (!actionResult || hasProcessedResult.current) return;
-    hasProcessedResult.current = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
     if (actionResult.masons?.length > 0) {
       const masonIds = actionResult.masons.map((m) => m.id);
       const totalFlipTime = 500 + (masonIds.length - 1) * 400;
 
       masonIds.forEach((id, i) => {
-        setTimeout(
-          () => {
-            setRevealedIds((prev) => new Set([...prev, id]));
-          },
-          500 + i * 400,
+        timers.push(
+          setTimeout(
+            () => {
+              setRevealedIds((prev) => new Set([...prev, id]));
+            },
+            500 + i * 400,
+          ),
         );
       });
 
-      setTimeout(() => {
-        if (hasAutoModalFired.current) return;
-        hasAutoModalFired.current = true;
+      timers.push(
+        setTimeout(() => {
+          hasProcessedResult.current = true;
+          if (hasAutoModalFired.current) return;
+          hasAutoModalFired.current = true;
 
-        if (actionResult.masons.length === 1) {
-          const mason = actionResult.masons[0];
-          setModalImage(getFullCardImage("mason"));
-          setModalName("Mason");
-          setModalSubtitle(mason.name);
-          setModalOpen(true);
-        } else {
-          const masons = actionResult.masons.map((m) => ({
-            name: m.name,
-            image: getFullCardImage("mason"),
-          }));
-          setPackMasons(masons);
-          setPackModalOpen(true);
-        }
-      }, totalFlipTime + 600);
+          if (actionResult.masons.length === 1) {
+            const mason = actionResult.masons[0];
+            setModalImage(getFullCardImage("mason"));
+            setModalName("Mason");
+            setModalSubtitle(mason.name);
+            setModalOpen(true);
+          } else {
+            const masons = actionResult.masons.map((m) => ({
+              name: m.name,
+              image: getFullCardImage("mason"),
+            }));
+            setPackMasons(masons);
+            setPackModalOpen(true);
+          }
+        }, totalFlipTime + 600),
+      );
     } else {
-      setTimeout(() => {
-        setShowAlone(true);
-      }, 500);
+      timers.push(
+        setTimeout(() => {
+          hasProcessedResult.current = true;
+          setShowAlone(true);
+        }, 500),
+      );
     }
+
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [actionResult]);
 
   const handleAction = () => {

@@ -41,8 +41,9 @@ function OracleAction({ onAction, locked = false, actionResult, autoSubmitted }:
   // Skip if autoSubmitted — Clone-Oracle handles submission via backend
   useEffect(() => {
     if (autoSubmitted || locked || hasAutoSubmitted.current) return;
-    hasAutoSubmitted.current = true;
     const t = setTimeout(() => {
+      if (hasAutoSubmitted.current) return;
+      hasAutoSubmitted.current = true;
       setSubmitted(true);
       onAction({ type: "oracle" });
     }, 0);
@@ -54,8 +55,8 @@ function OracleAction({ onAction, locked = false, actionResult, autoSubmitted }:
     if (!actionResult || hasProcessedResult.current) return;
     if (!isValidOracleResult(actionResult)) return;
 
-    hasProcessedResult.current = true;
     const timer = setTimeout(() => {
+      hasProcessedResult.current = true;
       setShowVision(true);
     }, 800);
     return () => clearTimeout(timer);

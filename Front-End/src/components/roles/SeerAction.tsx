@@ -61,27 +61,36 @@ function SeerAction({ onAction, locked = false, playerId, players, groundCards, 
   // Process result animation
   useEffect(() => {
     if (!actionResult || hasProcessedResult.current) return;
-    hasProcessedResult.current = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
     if (actionResult.actionType === "player" && actionResult.role) {
-      const target = players.find((p) => p.name === actionResult.playerName);
-      setTimeout(() => {
-        setMode("player");
-        setRevealedPlayerRole(actionResult.role!);
-      }, 0);
+      const target =
+        (_selectedPlayerId && players.find((p) => p.id === _selectedPlayerId)) ||
+        players.find((p) => p.name === actionResult.playerName);
+      timers.push(
+        setTimeout(() => {
+          setMode("player");
+          setRevealedPlayerRole(actionResult.role!);
+        }, 0),
+      );
       if (target) {
-        setTimeout(() => {
-          setRevealedPlayerId(target.id);
-        }, 400);
+        timers.push(
+          setTimeout(() => {
+            setRevealedPlayerId(target.id);
+          }, 400),
+        );
 
-        setTimeout(() => {
-          if (hasAutoModalFired.current) return;
-          hasAutoModalFired.current = true;
-          setModalImage(getFullCardImage(actionResult.role!));
-          setModalName(actionResult.role!);
-          setModalSubtitle(actionResult.playerName);
-          setModalOpen(true);
-        }, 1100);
+        timers.push(
+          setTimeout(() => {
+            hasProcessedResult.current = true;
+            if (hasAutoModalFired.current) return;
+            hasAutoModalFired.current = true;
+            setModalImage(getFullCardImage(actionResult.role!));
+            setModalName(actionResult.role!);
+            setModalSubtitle(actionResult.playerName);
+            setModalOpen(true);
+          }, 1100),
+        );
       }
     } else if (actionResult.actionType === "ground") {
       let groundIds = selectedGroundIds;
@@ -89,10 +98,12 @@ function SeerAction({ onAction, locked = false, playerId, players, groundCards, 
         groundIds = [groundCards[0].id, groundCards[1].id];
       }
 
-      setTimeout(() => {
-        setMode("ground");
-        setSelectedGroundIds(groundIds);
-      }, 0);
+      timers.push(
+        setTimeout(() => {
+          setMode("ground");
+          setSelectedGroundIds(groundIds);
+        }, 0),
+      );
 
       const map: Record<string, string> = {};
 
@@ -105,31 +116,40 @@ function SeerAction({ onAction, locked = false, playerId, players, groundCards, 
 
       const entries = Object.entries(map);
       entries.forEach(([id, role], i) => {
-        setTimeout(
-          () => {
-            setRevealedGroundMap((prev) => ({ ...prev, [id]: role }));
-          },
-          400 + i * 400,
+        timers.push(
+          setTimeout(
+            () => {
+              setRevealedGroundMap((prev) => ({ ...prev, [id]: role }));
+            },
+            400 + i * 400,
+          ),
         );
       });
 
       const totalFlipTime = 400 + (entries.length - 1) * 400;
-      setTimeout(() => {
-        if (hasAutoModalFired.current) return;
-        hasAutoModalFired.current = true;
+      timers.push(
+        setTimeout(() => {
+          hasProcessedResult.current = true;
+          if (hasAutoModalFired.current) return;
+          hasAutoModalFired.current = true;
 
-        const cards: Array<{ name: string; image: string }> = [];
-        if (actionResult.groundRole1) {
-          cards.push({ name: actionResult.groundRole1, image: getFullCardImage(actionResult.groundRole1) });
-        }
-        if (actionResult.groundRole2) {
-          cards.push({ name: actionResult.groundRole2, image: getFullCardImage(actionResult.groundRole2) });
-        }
-        setGroundModalCards(cards);
-        setGroundModalOpen(true);
-      }, totalFlipTime + 600);
+          const cards: Array<{ name: string; image: string }> = [];
+          if (actionResult.groundRole1) {
+            cards.push({ name: actionResult.groundRole1, image: getFullCardImage(actionResult.groundRole1) });
+          }
+          if (actionResult.groundRole2) {
+            cards.push({ name: actionResult.groundRole2, image: getFullCardImage(actionResult.groundRole2) });
+          }
+          setGroundModalCards(cards);
+          setGroundModalOpen(true);
+        }, totalFlipTime + 600),
+      );
     }
-  }, [actionResult, players, groundCards, selectedGroundIds]);
+
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, [actionResult, players, groundCards, selectedGroundIds, _selectedPlayerId]);
 
   const handlePlayerClick = useCallback(
     (targetId: string) => {

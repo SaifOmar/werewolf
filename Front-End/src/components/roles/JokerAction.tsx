@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { backCardImage } from "../../characters";
 import { getSquareImage, getFullCardImage, getCirclePositions } from "../../utils/roleHelpers";
 import CardModal from "../CardModal";
@@ -41,7 +41,7 @@ function JokerAction({ onAction, locked = false, playerId, players, groundCards,
   const selfIndex = players.findIndex((p) => p.id === playerId);
   const positions = getCirclePositions(players.length, selfIndex);
 
-  const visibleGround = groundCards.slice(0, 3);
+  const visibleGround = useMemo(() => groundCards.slice(0, 3), [groundCards]);
 
   // On rejoin, pick a random ground card to show as selected
   useEffect(() => {
@@ -59,36 +59,46 @@ function JokerAction({ onAction, locked = false, playerId, players, groundCards,
   // Process result — handles auto-action (AFK) and manual action result arriving
   useEffect(() => {
     if (!actionResult || hasProcessedResult.current) return;
-    hasProcessedResult.current = true;
 
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const isAutoAction = !manuallySubmitted;
 
     // Auto-action: pick a random ground card visually
     if (isAutoAction && visibleGround.length > 0) {
-      setTimeout(() => {
-        const randomGround = visibleGround[Math.floor(Math.random() * visibleGround.length)];
-        if (randomGround) {
-          setSelectedGroundId(randomGround.id);
-        }
-      }, 0);
-      // no return cleanup here — the rest of the effect still needs to run
+      timers.push(
+        setTimeout(() => {
+          const randomGround = visibleGround[Math.floor(Math.random() * visibleGround.length)];
+          if (randomGround) {
+            setSelectedGroundId(randomGround.id);
+          }
+        }, 0),
+      );
     }
 
     // Reveal after a short delay for the flip animation
     if (actionResult.groundRole) {
-      setTimeout(() => {
-        setRevealedRole(actionResult.groundRole);
-      }, 300);
+      timers.push(
+        setTimeout(() => {
+          setRevealedRole(actionResult.groundRole);
+        }, 300),
+      );
 
-      setTimeout(() => {
-        if (hasAutoModalFired.current) return;
-        hasAutoModalFired.current = true;
-        setModalImage(getFullCardImage(actionResult.groundRole));
-        setModalName(actionResult.groundRole);
-        setModalSubtitle("Ground card");
-        setModalOpen(true);
-      }, 1200);
+      timers.push(
+        setTimeout(() => {
+          hasProcessedResult.current = true;
+          if (hasAutoModalFired.current) return;
+          hasAutoModalFired.current = true;
+          setModalImage(getFullCardImage(actionResult.groundRole));
+          setModalName(actionResult.groundRole);
+          setModalSubtitle("Ground card");
+          setModalOpen(true);
+        }, 1200),
+      );
     }
+
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [actionResult, manuallySubmitted, visibleGround]);
 
   const handleGroundClick = (groundId: string) => {

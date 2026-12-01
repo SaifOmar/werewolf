@@ -44,45 +44,57 @@ function MinionAction({ onAction, locked = false, playerId, players, actionResul
 
   useEffect(() => {
     if (!actionResult || hasProcessedResult.current) return;
-    hasProcessedResult.current = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
     if (actionResult.werewolves?.length > 0) {
       const wwIds = actionResult.werewolves.map((w) => w.id);
       const totalFlipTime = 500 + (wwIds.length - 1) * 400;
 
       wwIds.forEach((id, i) => {
-        setTimeout(
-          () => {
-            setRevealedIds((prev) => new Set([...prev, id]));
-          },
-          500 + i * 400,
+        timers.push(
+          setTimeout(
+            () => {
+              setRevealedIds((prev) => new Set([...prev, id]));
+            },
+            500 + i * 400,
+          ),
         );
       });
 
-      setTimeout(() => {
-        if (hasAutoModalFired.current) return;
-        hasAutoModalFired.current = true;
+      timers.push(
+        setTimeout(() => {
+          hasProcessedResult.current = true;
+          if (hasAutoModalFired.current) return;
+          hasAutoModalFired.current = true;
 
-        if (actionResult.werewolves.length === 1) {
-          const wolf = actionResult.werewolves[0];
-          setModalImage(getFullCardImage("werewolf"));
-          setModalName("Werewolf");
-          setModalSubtitle(wolf.name);
-          setModalOpen(true);
-        } else {
-          const wolves = actionResult.werewolves.map((w) => ({
-            name: w.name,
-            image: getFullCardImage("werewolf"),
-          }));
-          setPackWolves(wolves);
-          setPackModalOpen(true);
-        }
-      }, totalFlipTime + 600);
+          if (actionResult.werewolves.length === 1) {
+            const wolf = actionResult.werewolves[0];
+            setModalImage(getFullCardImage("werewolf"));
+            setModalName("Werewolf");
+            setModalSubtitle(wolf.name);
+            setModalOpen(true);
+          } else {
+            const wolves = actionResult.werewolves.map((w) => ({
+              name: w.name,
+              image: getFullCardImage("werewolf"),
+            }));
+            setPackWolves(wolves);
+            setPackModalOpen(true);
+          }
+        }, totalFlipTime + 600),
+      );
     } else {
-      setTimeout(() => {
-        setShowNoWolves(true);
-      }, 500);
+      timers.push(
+        setTimeout(() => {
+          hasProcessedResult.current = true;
+          setShowNoWolves(true);
+        }, 500),
+      );
     }
+
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [actionResult]);
 
   useEffect(() => {

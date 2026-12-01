@@ -8,6 +8,7 @@ import "./WarlockAction.css";
 // ===== TYPES =====
 
 interface WarlockResult {
+  targetId?: string;
   targetName?: string;
   message?: string;
 }
@@ -51,30 +52,49 @@ function WarlockAction({ onAction, locked = false, playerId, players, groundCard
     return { x: startX + idx * spacing, y: 50 };
   });
 
+  const manualTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    return () => {
+      manualTimersRef.current.forEach(clearTimeout);
+    };
+  }, []);
+
   // Auto-action: when result arrives without manual submit (AFK timer)
   useEffect(() => {
     if (!actionResult || hasProcessedResult.current) return;
-    hasProcessedResult.current = true;
 
-    const t0 = setTimeout(() => {
-      const target = players.find((p) => p.name === actionResult.targetName);
-      const randomGroundIdx = Math.floor(Math.random() * Math.max(visibleGround.length, 1));
-
-      if (target) {
-        setTargetId(target.id);
-      }
-      setSwapGroundIdx(randomGroundIdx);
-      setPhase("submitted");
-
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    timers.push(
       setTimeout(() => {
-        setPhase("swap");
-        setTimeout(() => {
-          setPhase("done");
-        }, 1000);
-      }, 400);
-    }, 0);
+        const target =
+          (actionResult.targetId && players.find((p) => p.id === actionResult.targetId)) ||
+          players.find((p) => p.name === actionResult.targetName);
+        const randomGroundIdx = Math.floor(Math.random() * Math.max(visibleGround.length, 1));
 
-    return () => clearTimeout(t0);
+        if (target) {
+          setTargetId(target.id);
+        }
+        setSwapGroundIdx(randomGroundIdx);
+        setPhase("submitted");
+
+        timers.push(
+          setTimeout(() => {
+            setPhase("swap");
+            timers.push(
+              setTimeout(() => {
+                hasProcessedResult.current = true;
+                setPhase("done");
+              }, 1000),
+            );
+          }, 400),
+        );
+      }, 0),
+    );
+
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [actionResult, players, visibleGround.length]);
 
   // Manual click handler
@@ -82,7 +102,8 @@ function WarlockAction({ onAction, locked = false, playerId, players, groundCard
     (clickedId: string) => {
       if (phase !== "idle" || locked || clickedId === playerId) return;
 
-      const randomGroundIdx = Math.floor(Math.random() * visibleGround.length);
+      hasProcessedResult.current = true;
+      const randomGroundIdx = Math.floor(Math.random() * Math.max(visibleGround.length, 1));
 
       setTargetId(clickedId);
       setSwapGroundIdx(randomGroundIdx);
@@ -90,12 +111,14 @@ function WarlockAction({ onAction, locked = false, playerId, players, groundCard
 
       onAction({ type: "warlock", targetPlayer: { id: clickedId } });
 
-      setTimeout(() => {
+      const t1 = setTimeout(() => {
         setPhase("swap");
-        setTimeout(() => {
+        const t2 = setTimeout(() => {
           setPhase("done");
         }, 1000);
+        manualTimersRef.current.push(t2);
       }, 400);
+      manualTimersRef.current.push(t1);
     },
     [phase, locked, playerId, visibleGround.length, onAction],
   );

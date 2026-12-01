@@ -88,23 +88,27 @@ function NightPhase() {
   const [activeRole, setActiveRole] = useState<string>(storeInitialActiveRole || "");
   const [queueTimer, setQueueTimer] = useState<number>(0);
 
-  // Splash screen timer
+  // Derive isMyTurn from current state (no useState needed)
+  const isMyTurn = !hasAlreadyActed &&
+    storeInitialActiveRole?.toLowerCase() === myRole.toLowerCase();
+
+  // Splash screen timer — dismiss immediately when it becomes our turn so it never eats our timer
   useEffect(() => {
     if (!showSplash) return;
+    if (isMyTurn) {
+      setShowSplash(false);
+      return;
+    }
     const timer = setTimeout(() => {
       setShowSplash(false);
-    }, 2500);
+    }, 1500);
     return () => clearTimeout(timer);
-  }, [showSplash]);
+  }, [showSplash, isMyTurn]);
 
   // Sync active role from store
   useEffect(() => {
     if (storeInitialActiveRole) setActiveRole(storeInitialActiveRole);
   }, [storeInitialActiveRole]);
-
-  // Derive isMyTurn from current state (no useState needed)
-  const isMyTurn = !hasAlreadyActed &&
-    storeInitialActiveRole?.toLowerCase() === myRole.toLowerCase();
 
   // Sync ground cards from store
   useEffect(() => {
