@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: url("../assets/bg_waiting.webp") center top / cover no-repeat fixed;
+  background: url("../assets/bg_waiting.webp") center top / cover no-repeat scroll;
   padding: 1rem;
   font-family: var(--font-body);
 }

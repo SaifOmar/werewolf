@@ -160,8 +160,6 @@
 }
 .wr-hint-btn:hover {
   color: var(--color-text);
-}
-.wr-hint-btn:hover {
   border-color: var(--color-gold);
 }
 .wr-hint-btn--pulse {
@@ -822,7 +820,7 @@
     flex-direction: column;
     height: 100dvh;
     overflow: hidden;
-    background: url("../assets/bg_waiting.webp") center top / cover no-repeat fixed;
+    background: url("../assets/bg_waiting.webp") center top / cover no-repeat scroll;
   }
   .wr-center {
     width: 100%;

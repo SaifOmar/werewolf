@@ -185,8 +185,8 @@ function RoleReveal() {
           <div className="rr-modal" onClick={(e) => e.stopPropagation()}>
             <div className="rr-modal-header">
               <span className="rr-modal-icon">💀</span>
-              <h2 className="rr-modal-title">BRAIN DEAD</h2>
-              <p className="rr-modal-subtitle">Still loading their last brain cell</p>
+              <h2 className="rr-modal-title">STILL DECIDING</h2>
+              <p className="rr-modal-subtitle">Waiting for these players to confirm their role</p>
             </div>
             <div className="rr-modal-list">
               {notReady.map((p) => (

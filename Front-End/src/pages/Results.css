@@ -2,7 +2,7 @@
 .res-page {
   position: relative;
   width: 100vw;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -407,7 +407,7 @@
 
 @media (max-width: 768px) {
   .res-page {
-    background: url("../assets/bg_waiting.webp") center center / cover no-repeat fixed;
+    background: url("../assets/bg_waiting.webp") center center / cover no-repeat scroll;
   }
 
   .res-content {

@@ -469,11 +469,11 @@
 
 @media (max-width: 768px) {
   .disc-page {
-    background: url("../assets/bg_waiting.webp") center top / cover no-repeat fixed;
+    background: url("../assets/bg_waiting.webp") center top / cover no-repeat scroll;
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    background-attachment: fixed;
+    background-attachment: scroll;
   }
 
   .disc-subtitle {

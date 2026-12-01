@@ -64,7 +64,7 @@
   align-items: center;
   pointer-events: none;
   /* Offset up so name sits above the card center */
-  margin-top: clamp(-44px, -5.5vw, -62px);
+  margin-top: clamp(-62px, -5.5vw, -44px);
 }
 
 /* Self name */

@@ -39,7 +39,12 @@ body {
 button {
   cursor: pointer;
   border: none;
-  outline: none;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-gold, #c9a84c);
+  outline-offset: 2px;
 }
 
 .rr-leave-btn {
@@ -87,10 +92,6 @@ button {
 .leave-confirm-actions button:last-child { border-color: #5a2020; color: #c45050; }
 .app-error { min-height: 100dvh; display: grid; place-content: center; gap: 16px; background: #0a0a0a; color: var(--color-text); text-align: center; }
 .app-error button { padding: 10px 16px; background: transparent; border: 1px solid var(--color-gold-dark); color: var(--color-gold); }
-
-input {
-  outline: none;
-}
 
 @keyframes characterFloat {
   0%,

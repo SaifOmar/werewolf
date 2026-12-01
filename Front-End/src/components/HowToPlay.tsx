@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Team } from "@werewolf/shared";
+import { useEffect, useState } from "react";
+import { MAX_PLAYERS, MIN_PLAYERS, Team } from "@werewolf/shared";
 import "./HowToPlay.css";
 
 interface Props {
@@ -59,13 +59,21 @@ function teamLabel(team: string): string {
 function HowToPlay({ onClose }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>("howto");
 
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
   return (
     <div className="htp-overlay" onClick={onClose}>
-      <div className="htp-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="htp-modal" role="dialog" aria-modal="true" aria-labelledby="htp-title" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="htp-header">
-          <h2 className="htp-title">☽ HOW TO PLAY</h2>
-          <button className="htp-close" onClick={onClose}>
+          <h2 className="htp-title" id="htp-title">☽ HOW TO PLAY</h2>
+          <button className="htp-close" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </div>
@@ -96,7 +104,7 @@ function HowToPlay({ onClose }: Props) {
                 <span className="htp-step-num">1</span>
                 <div>
                   <span className="htp-step-title">GATHER YOUR PACK</span>
-                  <p className="htp-step-desc">You need at least 6 players to start.</p>
+                  <p className="htp-step-desc">You need {MIN_PLAYERS}–{MAX_PLAYERS} players to start.</p>
                 </div>
               </div>
 
@@ -141,6 +149,14 @@ function HowToPlay({ onClose }: Props) {
                 <p className="htp-win-item">
                   <span className="htp-win-team htp-win-team--villain">WEREWOLVES</span>
                   win if they all survive the vote.
+                </p>
+                <p className="htp-win-item">
+                  <span className="htp-win-team htp-win-team--villain">MINION</span>
+                  wins for the Werewolf team if eliminated.
+                </p>
+                <p className="htp-win-item">
+                  <span className="htp-win-team htp-win-team--village">NO WEREWOLF</span>
+                  village wins if no Werewolf is in play and nobody is eliminated.
                 </p>
                 <p className="htp-win-item">
                   <span className="htp-win-team htp-win-team--neutral">JOKER</span>

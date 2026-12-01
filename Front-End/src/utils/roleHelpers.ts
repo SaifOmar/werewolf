@@ -29,8 +29,8 @@ export function getCirclePositions(count: number, selfIndex: number): Array<{ x:
   const angleStep = 360 / count;
 
   // Adaptive radius — tighter for 10+ players to prevent edge clipping
-  const radiusX = count >= 10 ? 46 : 42;
-  const radiusY = count >= 10 ? 50 : 40;
+  const radiusX = count >= 10 ? 40 : 42;
+  const radiusY = count >= 10 ? 38 : 40;
   const cx = 50;
   const cy = 50;
 

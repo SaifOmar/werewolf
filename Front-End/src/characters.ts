@@ -164,7 +164,7 @@ export const characters: CharacterData[] = [
     description:
       "A master of dark enchantments who twists fate from the shadows. With a flick of his wrist, he curses another's identity into the unknown.",
     ability:
-      "Choose a playerbtheir role is swapped with a random ground card. You don't see what they become.",
+      "Choose a player — their role is swapped with a random ground card. You don't see what they become.",
     square: warlockSquare,
     fullBody: warlock2d,
   },

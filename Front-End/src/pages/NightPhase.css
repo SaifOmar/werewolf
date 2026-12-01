@@ -469,7 +469,7 @@
 
 @media (max-width: 768px) {
   .np-page {
-    background: url("../assets/bg_waiting.webp") center top / cover no-repeat fixed;
+    background: url("../assets/bg_waiting.webp") center top / cover no-repeat scroll;
   }
 
   .np-role-label {

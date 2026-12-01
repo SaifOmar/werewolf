@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import "./ShareButton.css";
 
 interface ShareButtonProps {
@@ -7,6 +7,26 @@ interface ShareButtonProps {
 
 function ShareButton({ gameCode }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const showCopied = () => {
+    if (!mountedRef.current) return;
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setCopied(true);
+    timeoutRef.current = setTimeout(() => {
+      setCopied(false);
+      timeoutRef.current = null;
+    }, 2000);
+  };
 
   const shareUrl = `${window.location.origin}/join/${gameCode}`;
   const shareText = `Join my Werewolf game! Code: ${gameCode.toUpperCase()}`;
@@ -29,8 +49,7 @@ function ShareButton({ gameCode }: ShareButtonProps) {
     // Fallback: copy to clipboard
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      showCopied();
     } catch {
       // Last resort fallback
       const textarea = document.createElement("textarea");
@@ -41,8 +60,7 @@ function ShareButton({ gameCode }: ShareButtonProps) {
       textarea.select();
       document.execCommand("copy");
       document.body.removeChild(textarea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      showCopied();
     }
   }, [shareUrl, shareText]);
 

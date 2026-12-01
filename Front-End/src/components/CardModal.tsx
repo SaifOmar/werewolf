@@ -40,10 +40,10 @@ function CardModal({ isOpen, onClose, cardImage, cardName, subtitle }: CardModal
 
   return (
     <div className="card-modal-backdrop" ref={backdropRef} onClick={handleBackdropClick}>
-      <div className="card-modal-content">
+      <div className="card-modal-content" role="dialog" aria-modal="true" aria-label={`${cardName} card`}>
         <div className="card-modal-header">{subtitle && <span className="card-modal-name">{subtitle}</span>}</div>
         <img src={cardImage} alt={cardName} className="card-modal-img" draggable={false} />
-        <button className="card-modal-close" onClick={onClose}>
+        <button className="card-modal-close" onClick={onClose} aria-label="Close">
           CLOSE
         </button>
       </div>

@@ -2,7 +2,7 @@
   "name": "Werewolf",
   "short_name": "Werewolf",
   "start_url": "/",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#020202",
   "theme_color": "#020202",
   "icons": [
