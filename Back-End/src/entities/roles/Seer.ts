@@ -74,6 +74,9 @@ export class Seer implements Role {
           message: `${targetPlayer.name} is a ${targetRole.name}`,
         };
       } else {
+        if (!action.groundRole1?.id || !action.groundRole2?.id) {
+          throw new Error("Seer ground action requires two ground cards");
+        }
         const groundRole1 = game.groundRoles.find((r) => r.id === action.groundRole1.id);
         const groundRole2 = game.groundRoles.find((r) => r.id === action.groundRole2.id);
 

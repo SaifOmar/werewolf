@@ -24,6 +24,7 @@ import { Logger } from "../../utils/Logger";
 import { NightPhaseManager } from "./NightPhaseManager";
 import { VoteResolver } from "./VoteResolver";
 import { RoleAssigner } from "./RoleAssigner";
+import { randomBytes } from "crypto";
 import { Server, Socket } from "socket.io";
 
 // NOTE: always emit at the end of any method if you change game state
@@ -110,21 +111,22 @@ export class Game {
       throw new Error(`Game is full, max players is ${this.maxPlayers}`);
     }
 
-    let player = this.players.find((p) => p.name === name);
-    if (player) {
-      if (this.connectedPlayers.has(player.id)) {
-        throw new Error(
-          `A player with this name (${name}) already joined please chose another name`,
-        );
-      }
-    } else {
-      player = new Player(name);
-      this.players.push(player);
-      this.readyPlayers.set(player.id, false);
-      if (this.players.length === 1) {
-        this.logger.info(`host is ${player.name}`);
-        this.host = player.id;
-      }
+    const existing = this.players.find(
+      (p) => p.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (existing) {
+      throw new Error(
+        `A player with this name (${name}) already joined please chose another name`,
+      );
+    }
+
+    const player = new Player(name);
+    this.players.push(player);
+    this.readyPlayers.set(player.id, false);
+    this.allPlayersReady = this.arePlayersReady();
+    if (this.players.length === 1) {
+      this.logger.info(`host is ${player.name}`);
+      this.host = player.id;
     }
     socket.join(this.code); // WARNING: this should be a promise if we ever want to use adapters like redis
     (socket as PlayerSocket).playerId = player.id;
@@ -133,24 +135,32 @@ export class Game {
     this.emit();
   }
 
-  playerReady(playerId: PlayerId) {
-    let ready = false;
-    const toggle = this.readyPlayers.get(playerId);
-    if (toggle === undefined) {
-      ready = true;
-      this.readyPlayers.set(playerId, ready);
-    } else {
-      ready = !toggle;
-      this.readyPlayers.set(playerId, ready);
+  playerReady(playerId: PlayerId, explicitReady?: boolean) {
+    if (this.phase !== Phase.Waiting) {
+      throw new Error("Cannot change ready status after game started");
     }
-    if (this.arePlayersReady()) {
-      this.allPlayersReady = true;
-    }
+    this.getPlayerById(playerId);
+    const current = this.readyPlayers.get(playerId) ?? false;
+    const ready = typeof explicitReady === "boolean" ? explicitReady : !current;
+    this.readyPlayers.set(playerId, ready);
+    this.allPlayersReady = this.arePlayersReady();
 
     this.emit();
   }
 
   updateSettings(settings: Settings): void {
+    if (this.phase !== Phase.Waiting) {
+      throw new Error("Cannot update settings after game started");
+    }
+    const validTimers = Object.values(TimerOption) as number[];
+    if (
+      !settings ||
+      typeof settings !== "object" ||
+      typeof settings.timer !== "number" ||
+      !validTimers.includes(settings.timer)
+    ) {
+      throw new Error("Invalid timer setting");
+    }
     this.timer = settings.timer;
 
     this.emit();
@@ -162,6 +172,7 @@ export class Game {
 
     this.players = this.players.filter((p) => p.id !== kickedPlayerId);
     this.readyPlayers.delete(kickedPlayerId);
+    this.allPlayersReady = this.arePlayersReady();
 
 
     // huh again ? how can a host be even kicked ?
@@ -269,10 +280,14 @@ export class Game {
   // ── Game Lifecycle ────────────────────────────────────────────────
 
   start(): void {
+    if (this.phase !== Phase.Waiting) {
+      throw new Error("Game has already started");
+    }
     if (this.players.length < this.minimumPlayers) {
       throw new Error(`Need at least ${this.minimumPlayers} players to start`);
     }
 
+    this.allPlayersReady = this.arePlayersReady();
     if (!this.allPlayersReady) {
       for (const player of this.players) {
         if (!this.readyPlayers.get(player.id)) {
@@ -313,6 +328,9 @@ export class Game {
   }
 
   confirmPlayerRoleReveal(playerId: PlayerId): void {
+    if (this.phase !== Phase.Role) {
+      throw new Error("Cannot confirm role reveal in this phase");
+    }
     if (this.confirmedPlayerRoleReveal.includes(playerId)) {
       throw new Error(`Player ${playerId} has already confirmed their role`);
     }
@@ -334,6 +352,11 @@ export class Game {
   // ── Night Phase (delegated to NightPhaseManager) ──────────────────
 
   startNight(): void {
+    if (this.phase === Phase.Night) return;
+    if (this.roleRevealTimeout) {
+      clearTimeout(this.roleRevealTimeout);
+      this.roleRevealTimeout = null;
+    }
     this.phase = Phase.Night;
 
     this.nightManager.startNight();
@@ -427,17 +450,29 @@ export class Game {
   }
 
   playerVote(player: PlayerId, vote: PlayerId): void {
+    if (this.phase !== Phase.Vote) {
+      throw new Error("Cannot vote in this phase");
+    }
+    const voter = this.getPlayerById(player);
     if (this.votes.find((v) => v.voter === player)) {
       throw new Error("Player has already voted");
     }
+    if (vote === player) {
+      throw new Error("Cannot vote for yourself");
+    }
+    let votedTarget: Player | null = null;
+    if (vote !== "noWerewolf") {
+      votedTarget = this.getPlayerById(vote);
+    }
+
     this.votes.push({ voter: player, vote: vote });
     if (vote === "noWerewolf") {
       this.logger.log(
-        `Voter: ${this.getPlayerById(player).name} has voted for No Werewolf`,
+        `Voter: ${voter.name} has voted for No Werewolf`,
       );
-    } else {
+    } else if (votedTarget) {
       this.logger.log(
-        `Voter: ${this.getPlayerById(player).name} has voted for ${this.getPlayerById(vote).name} and his role is ${this.getPlayerById(vote).getRole().name}`,
+        `Voter: ${voter.name} has voted for ${votedTarget.name} and his role is ${votedTarget.getRole().name}`,
       );
     }
     if (this.votes.length === this.players.length) {
@@ -502,6 +537,9 @@ export class Game {
   // ── Restart / Destroy ─────────────────────────────────────────────
 
   restart(): void {
+    if (this.phase !== Phase.EndGame) {
+      throw new Error("Can only restart a finished game");
+    }
     for (const player of this.players) {
       player.reset();
       player.lastActionResult = null;
@@ -564,8 +602,18 @@ export class Game {
 
   // ── Internal Helpers ──────────────────────────────────────────────
 
+  public regenerateCode(): string {
+    return this.generateCode();
+  }
+
   private generateCode(): string {
-    return (this.code = Math.random().toString(36).substring(2, 8));
+    const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+    const bytes = randomBytes(6);
+    let code = "";
+    for (let i = 0; i < 6; i++) {
+      code += alphabet[bytes[i] % alphabet.length];
+    }
+    return (this.code = code);
   }
 
   private arePlayersReady(): boolean {
@@ -674,6 +722,7 @@ function buildPlayerPrivateData(
   const voteEntry = game.votes.find((v) => v.voter === playerId);
 
   return {
+    sessionToken: player.sessionToken,
     currentRole: role?.name ?? null,
     originalRole: originalRole?.name ?? null,
     roleTeam: role?.team ?? null,

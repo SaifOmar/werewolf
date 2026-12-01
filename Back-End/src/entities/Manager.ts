@@ -22,6 +22,11 @@ export class Manager {
 
   public createGame(): Game {
     const game = new Game(this.logger, this.io);
+    let attempts = 0;
+    while (this.games.some((g) => g.code.toLowerCase() === game.code.toLowerCase()) && attempts < 10) {
+      game.regenerateCode();
+      attempts++;
+    }
     this.games.push(game);
     return game;
   }

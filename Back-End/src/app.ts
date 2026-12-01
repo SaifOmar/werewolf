@@ -1,6 +1,5 @@
 import express, { Application, Request, Response, NextFunction } from "express";
 import cors from "cors";
-import { error, timeStamp } from "node:console";
 
 import gameRoutes from "./routes/gameRoutes";
 // import { errorHandler } from './utils/errorHandler';
@@ -48,7 +47,13 @@ app.use((req: Request, res: Response) => {
   });
 });
 
-// Error handling middleware (create this later)
-// app.use(errorHandler);
+// Global error handling middleware
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error("Unhandled Express error:", err);
+  res.status(500).json({
+    success: false,
+    error: "Internal server error",
+  });
+});
 
 export default app;

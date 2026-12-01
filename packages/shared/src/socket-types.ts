@@ -9,10 +9,10 @@ export interface RejoinGameData {
   gameCode: string;
   playerId: string;
   playerName: string;
+  sessionToken: string;
 }
 
 export interface ClientToServerEvents {
-  updateGameSnapShot: (snapShot: UpdateGamePayload) => void;
   joinGame: (data: JoinGameData) => void;
   rejoinGame: (data: RejoinGameData) => void;
   leaveGame: (data: { gameCode: string; playerId: PlayerId }) => void;

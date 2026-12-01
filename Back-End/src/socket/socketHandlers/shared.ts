@@ -26,11 +26,39 @@ export function safeHandler<T>(
   return (data: T) => {
     try {
       fn(data);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(`Error in ${name}:`, error);
-      socket.emit("error", { message: error.message || ERROR_MESSAGES.UNKNOWN_ERROR });
+      const isInternalError =
+        error instanceof TypeError ||
+        error instanceof ReferenceError ||
+        error instanceof RangeError ||
+        error instanceof SyntaxError;
+      const message =
+        !isInternalError && error instanceof Error && error.message
+          ? error.message
+          : ERROR_MESSAGES.UNKNOWN_ERROR;
+      socket.emit("error", { message });
     }
   };
+}
+
+export function requireSession(
+  ctx: SocketContext,
+  payloadGameCode?: string,
+): { gameCode: string; playerId: string } {
+  const gameCode = ctx.getCurrentGameCode();
+  const playerId = ctx.getCurrentPlayerId();
+  if (!gameCode || !playerId) {
+    throw new Error("Not authenticated in a game");
+  }
+  if (
+    payloadGameCode !== undefined &&
+    (typeof payloadGameCode !== "string" ||
+      payloadGameCode.toLowerCase() !== gameCode.toLowerCase())
+  ) {
+    throw new Error("Game code mismatch");
+  }
+  return { gameCode, playerId };
 }
 
 export function getGameOrThrow(manager: Manager, gameCode: string): Game {

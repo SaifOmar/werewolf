@@ -48,12 +48,6 @@ export const getGameByCode = (req: Request, res: Response): void => {
       });
       return;
     }
-    const readyPlayers = game.readyPlayers;
-    const readyPLayersArr = [];
-    for (const [player, ready] of readyPlayers) {
-      readyPLayersArr.push({ id: player, ready });
-    }
-
     res.status(200).json({
       success: true,
       data: {
@@ -61,14 +55,10 @@ export const getGameByCode = (req: Request, res: Response): void => {
         phase: game.phase,
         playerCount: game.players.length,
         players: game.players.map((p) => ({
-          id: p.id,
           name: p.name,
-          ...(game.phase === "endGame" && { role: p.getRole().name }),
+          ...(game.phase === Phase.EndGame && { role: p.getRole().name }),
         })),
         timer: game.timer,
-        host: game.host,
-        readyPlayers: readyPLayersArr,
-        confirmedPlayerRoleReveal: game.confirmedPlayerRoleReveal,
       },
     });
   } catch (error) {

@@ -20,6 +20,7 @@ export interface GameStore {
   gameCode: string | null;
   playerId: string | null;
   playerName: string | null;
+  sessionToken: string | null;
   isHost: boolean;
 
   // Game phase
@@ -62,7 +63,7 @@ export interface GameStore {
   players: PlayerInfo[];
 
   // Actions
-  setSession: (data: { gameCode: string; playerId: string; playerName: string; isHost: boolean }) => void;
+  setSession: (data: { gameCode: string; playerId: string; playerName: string; isHost: boolean; sessionToken?: string | null }) => void;
   setIsHost: (isHost: boolean) => void;
   setRoleInfo: (data: { roleName: string; roleTeam: string; roleDescription?: string }) => void;
   setHasConfirmedRole: (value: boolean) => void;
@@ -83,6 +84,7 @@ const initialState = {
   gameCode: null,
   playerId: null,
   playerName: null,
+  sessionToken: null,
   isHost: false,
   phase: "home" as const,
   roleName: null,
@@ -116,12 +118,13 @@ export const useGameStore = create<GameStore>()(
       ...initialState,
 
       setSession: (data) =>
-        set({
+        set((state) => ({
           gameCode: data.gameCode,
           playerId: data.playerId,
           playerName: data.playerName,
           isHost: data.isHost,
-        }),
+          sessionToken: data.sessionToken !== undefined ? data.sessionToken : state.sessionToken,
+        })),
 
       setIsHost: (isHost) => set({ isHost }),
 
@@ -177,6 +180,7 @@ export const useGameStore = create<GameStore>()(
             players: snapshot.players ?? [],
             gameCode: snapshot.code,
             playerName: me?.name ?? state.playerName,
+            sessionToken: priv?.sessionToken ?? state.sessionToken,
             isHost: me?.isHost ?? state.isHost,
 
             phase: snapshot.phase === "endGame" ? "results" : snapshot.phase,

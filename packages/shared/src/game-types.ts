@@ -37,6 +37,7 @@ export type Settings = {
 };
 
 export interface PlayerPrivateData {
+  sessionToken?: string;
   currentRole: string | null;
   originalRole: string | null;
   roleTeam: string | null;

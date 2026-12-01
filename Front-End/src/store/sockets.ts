@@ -60,9 +60,9 @@ function socketListners(): void {
   initialized = true;
 
   socket.on("connect", () => {
-    const { gameCode, playerId, playerName } = useGameStore.getState();
-    if (gameCode && playerId && playerName) {
-      socket.emit(SOCKET_EVENTS.CLIENT.REJOIN_GAME, { gameCode, playerId, playerName });
+    const { gameCode, playerId, playerName, sessionToken } = useGameStore.getState();
+    if (gameCode && playerId && playerName && sessionToken) {
+      socket.emit(SOCKET_EVENTS.CLIENT.REJOIN_GAME, { gameCode, playerId, playerName, sessionToken });
     }
   });
 
@@ -79,6 +79,7 @@ function socketListners(): void {
         playerId: snapshot.yourPlayerId,
         playerName: me?.name ?? "",
         isHost: me?.isHost ?? false,
+        sessionToken: snapshot.playerPrivateData?.sessionToken ?? null,
       });
       if (me?.name) sessionStorage.setItem("werewolf_playerName", me.name);
       return;
