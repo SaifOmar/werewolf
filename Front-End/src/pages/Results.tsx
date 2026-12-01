@@ -1,28 +1,29 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
+import LeaveConfirmModal from "../components/LeaveConfirmModal";
 
 // import VoiceChat from "../components/VoiceChat";
 import "./Results.css";
 
 function getTeam(role: string): string {
   const villains = ["werewolf", "minion"];
-  if (villains.includes(role.toLowerCase())) return "werewolves";
-  if (role.toLowerCase() === "joker") return "joker";
-  return "villagers";
+  if (villains.includes(role.toLowerCase())) return "villain";
+  if (role.toLowerCase() === "joker") return "neutral";
+  return "village";
 }
 
 function getColorClass(role: string): string {
   const team = getTeam(role);
-  if (team === "werewolves") return "res-color--villain";
-  if (team === "joker") return "res-color--neutral";
+  if (team === "villain") return "res-color--villain";
+  if (team === "neutral") return "res-color--neutral";
   return "res-color--village";
 }
 
 function getWinnerColorClass(winners: string): string {
-  if (winners === "werewolves") return "res-color--villain";
-  if (winners === "joker") return "res-color--neutral";
+  if (winners === "villain") return "res-color--villain";
+  if (winners === "neutral") return "res-color--neutral";
   return "res-color--village";
 }
 
@@ -44,32 +45,37 @@ function Results() {
   const [showVotes, setShowVotes] = useState(false);
   const [showSequence, setShowSequence] = useState(false);
   const [restarting, setRestarting] = useState(false);
+  const [restartError, setRestartError] = useState(false);
+  const restartTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+
+  useEffect(() => () => { if (restartTimeout.current) clearTimeout(restartTimeout.current); }, []);
 
   const handleRestart = () => {
     setRestarting(true);
+    setRestartError(false);
     gameActions.restartGame({ gameCode: gameCode!, playerId });
+    restartTimeout.current = setTimeout(() => { setRestarting(false); setRestartError(true); }, 8000);
   };
 
-  const isNoWerewolfVote = !isDraw && !eliminatedPlayerId;
+  const isLoading = !winners && !isDraw;
+  const isNoWerewolfVote = !isLoading && !isDraw && !eliminatedPlayerId;
   const mostVotedPlayer = eliminatedPlayerId ? playerRoles.find((p) => p.playerId === eliminatedPlayerId) : null;
   const myRole = playerRoles.find((p) => p.playerId === playerId);
 
   const didIWin = () => {
     if (!myRole) return false;
     const myTeam = getTeam(myRole.role);
-    if (winners === "joker" && myRole.role.toLowerCase() === "joker") return true;
-    if (winners === "werewolves" && myTeam === "werewolves") return true;
-    if (winners === "villagers" && myTeam === "villagers") return true;
-    return false;
+    return winners === myTeam;
   };
 
   const winnerLabel = () => {
     switch (winners) {
-      case "werewolves":
+      case "villain":
         return "Werewolves Win";
-      case "villagers":
+      case "village":
         return "Village Wins";
-      case "joker":
+      case "neutral":
         return "Joker Wins";
       default:
         return winners;
@@ -77,7 +83,7 @@ function Results() {
   };
 
   const getPlayerName = (id: string) => {
-    if (id === "noWerewolf") return "No Werewolf";
+    if (id === "noWerewolf" || id === "No Werewolf") return "No Werewolf";
     const p = playerRoles.find((pr) => pr.playerId === id);
     return p?.name || id;
   };
@@ -86,6 +92,7 @@ function Results() {
     <div className="res-page">
       <div className="res-vignette" />
       <div className="res-content">
+        {isLoading ? <div className="res-banner"><h1 className="res-winner-text">LOADING RESULTS...</h1></div> : <>
         {/* Winner banner */}
         <div className="res-banner">
           <h1 className={`res-winner-text ${getWinnerColorClass(winners)}`}>{winnerLabel()}</h1>
@@ -183,18 +190,17 @@ function Results() {
               {restarting ? "RESTARTING..." : "PLAY AGAIN"}
             </button>
           )}
+          {restartError && <p role="alert">Restart failed. Please try again.</p>}
           <button
             className="res-home-btn"
-            onClick={() => {
-              gameActions.leaveGame({ gameCode: gameCode!, playerId });
-              reset();
-              navigate("/");
-            }}
+            onClick={() => setShowLeaveConfirm(true)}
           >
             BACK TO HOME
           </button>
         </div>
+        </>}
       </div>
+      {showLeaveConfirm && <LeaveConfirmModal onCancel={() => setShowLeaveConfirm(false)} onConfirm={() => { gameActions.leaveGame({ gameCode: gameCode!, playerId }); reset(); navigate("/"); }} />}
     </div>
   );
 }

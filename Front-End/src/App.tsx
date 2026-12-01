@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
 // import { VoiceProvider } from "./contexts/VoiceConext";
 // import { useSocketRejoin } from "./hooks/useSocketRejoin";
 import HomePage from "./pages/HomePage";
@@ -11,19 +11,17 @@ import Results from "./pages/Results";
 import JoinPage from "./pages/JoinPage";
 import { connectSocket } from "./store/sockets";
 import GlobalPhaseRouter from "./components/GlobalPhaseRouter";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { useEffect } from "react";
 
 
 
 function GameLayout() {
-  useEffect(() => {
-    connectSocket()
-  }, []);
-
   return <Outlet />;
 }
 
 function AppRoutes() {
+  useEffect(() => { connectSocket(); }, []);
   return (
     <>
       <GlobalPhaseRouter />
@@ -38,6 +36,7 @@ function AppRoutes() {
           <Route path="/results/:gameCode" element={<Results />} />
           <Route path="/join/:gameCode" element={<JoinPage />} />
         </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   );
@@ -47,7 +46,7 @@ function App() {
   return (
     <BrowserRouter>
       {/* <VoiceProvider> */}
-      <AppRoutes />
+      <ErrorBoundary><AppRoutes /></ErrorBoundary>
       {/* </VoiceProvider> */}
     </BrowserRouter>
   );

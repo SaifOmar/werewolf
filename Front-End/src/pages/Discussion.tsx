@@ -6,6 +6,7 @@ import "./Discussion.css";
 
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
+import LeaveConfirmModal from "../components/LeaveConfirmModal";
 
 // ===== HELPERS =====
 
@@ -45,14 +46,8 @@ function Discussion() {
   const roleName = useGameStore((s) => s.roleName) || "";
   const actionResult = useGameStore((s) => s.lastActionResult) as { message?: string } | null;
 
-  // FIX #2: Validate startedAt — useState initializer runs once,
-  // so Date.now() is only called on mount, not on re-renders.
-  const [startedAt] = useState(() => {
-    const now = Date.now();
-    const raw = storeStartedAt || now;
-    if (raw > now) return now;
-    return raw;
-  });
+  const fallbackStartedAt = useRef(Date.now());
+  const startedAt = storeStartedAt ?? fallbackStartedAt.current;
 
   const [secondsLeft, setSecondsLeft] = useState(() => {
     const elapsed = Math.floor((Date.now() - startedAt) / 1000);
@@ -61,7 +56,9 @@ function Discussion() {
   const [showResult, setShowResult] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [showPhaseInfo, setShowPhaseInfo] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const skipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // FIX #1: Track whether the component is still mounted
   const mountedRef = useRef(true);
@@ -77,6 +74,7 @@ function Discussion() {
   useEffect(() => {
     const initialElapsed = Math.floor((Date.now() - startedAt) / 1000);
     const initialRemaining = Math.max(totalSeconds - initialElapsed, 0);
+    setSecondsLeft(initialRemaining);
 
     // FIX #2: Don't start the interval if time is already up
     if (initialRemaining <= 0) return;
@@ -104,13 +102,14 @@ function Discussion() {
   const skipToVote = useCallback(() => {
     if (skipping) return;
     setSkipping(true);
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    setSecondsLeft(0);
     gameActions.skipToVote({ gameCode: gameCode!, playerId });
-  }, [skipping, gameCode, playerId]);
+    skipTimeoutRef.current = setTimeout(() => {
+      setSkipping(false);
+      setSecondsLeft(Math.max(totalSeconds - Math.floor((Date.now() - startedAt) / 1000), 0));
+    }, 8000);
+  }, [skipping, gameCode, playerId, totalSeconds, startedAt]);
+
+  useEffect(() => () => { if (skipTimeoutRef.current) clearTimeout(skipTimeoutRef.current); }, []);
 
   // Derived
   const timerState = getTimerState(secondsLeft);
@@ -226,16 +225,10 @@ function Discussion() {
       )}
 
       {/* Leave button */}
-      <button
-        className="rr-leave-btn"
-        onClick={() => {
-          gameActions.leaveGame({ gameCode: gameCode!, playerId });
-          useGameStore.getState().reset();
-          navigate("/");
-        }}
-      >
+      <button className="rr-leave-btn" onClick={() => setShowLeaveConfirm(true)}>
         LEAVE
       </button>
+      {showLeaveConfirm && <LeaveConfirmModal onCancel={() => setShowLeaveConfirm(false)} onConfirm={() => { gameActions.leaveGame({ gameCode: gameCode!, playerId }); useGameStore.getState().reset(); navigate("/"); }} />}
     </div>
   );
 }

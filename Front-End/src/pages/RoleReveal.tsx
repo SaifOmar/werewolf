@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
 import { allCards, backCardImage } from "../characters";
 import "./RoleReveal.css";
+import LeaveConfirmModal from "../components/LeaveConfirmModal";
 
 // ===== TYPES =====
 
@@ -36,30 +37,26 @@ function RoleReveal() {
   const storePlayers = useGameStore((s) => s.players);
   const setHasConfirmedRole = useGameStore((s) => s.setHasConfirmedRole);
 
-  const [flipped, setFlipped] = useState(() => !!storeRoleName);
+  const [flipped, setFlipped] = useState(() => hasConfirmedRoleStore);
   const [confirmed, setConfirmed] = useState(hasConfirmedRoleStore);
-  const [role] = useState<RoleInfo | null>(() => {
-    return storeRoleName
+  const role: RoleInfo | null = storeRoleName
       ? {
         roleName: storeRoleName,
         roleTeam: storeRoleTeam || "",
         roleDescription: storeRoleDescription || "",
       }
       : null;
-  });
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
 
   const [playerStatuses, setPlayerStatuses] = useState<Array<{ id: string; name: string; confirmed: boolean }>>([]);
   const [showSlackers, setShowSlackers] = useState(false);
   const [showPhaseInfo, setShowPhaseInfo] = useState(false);
   const [countdown, setCountdown] = useState(30);
 
-  // Refs to avoid stale closures and unnecessary effect re-runs
-  const roleNameRef = useRef(role?.roleName ?? null);
-
-  // Keep roleNameRef in sync
   useEffect(() => {
-    roleNameRef.current = role?.roleName ?? null;
-  }, [role]);
+    setConfirmed(hasConfirmedRoleStore);
+    if (hasConfirmedRoleStore) setFlipped(true);
+  }, [hasConfirmedRoleStore]);
 
   useEffect(() => {
     if (storePlayers.length > 0) {
@@ -176,17 +173,11 @@ function RoleReveal() {
         )}
 
         {/* Leave button */}
-        <button
-          className="rr-leave-btn"
-          onClick={() => {
-            gameActions.leaveGame({ gameCode: gameCode!, playerId });
-            useGameStore.getState().reset();
-            navigate("/");
-          }}
-        >
+        <button className="rr-leave-btn" onClick={() => setShowLeaveConfirm(true)}>
           LEAVE
         </button>
       </div>
+      {showLeaveConfirm && <LeaveConfirmModal onCancel={() => setShowLeaveConfirm(false)} onConfirm={() => { gameActions.leaveGame({ gameCode: gameCode!, playerId }); useGameStore.getState().reset(); navigate("/"); }} />}
 
       {/* Slackers modal */}
       {showSlackers && (

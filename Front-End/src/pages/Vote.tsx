@@ -1,9 +1,10 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 // import VoiceChat from "../components/VoiceChat";
 import "./Vote.css";
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
+import LeaveConfirmModal from "../components/LeaveConfirmModal";
 
 type ViewState = "voting" | "sealing" | "waiting";
 
@@ -22,6 +23,21 @@ function Vote() {
 
   const [selected, setSelected] = useState<string | null>(votedForId);
   const [viewState, setViewState] = useState<ViewState>(hasVotedStore ? "waiting" : "voting");
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const sealTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const forceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (hasVotedStore && viewState !== "sealing") {
+      setSelected(votedForId);
+      setViewState("waiting");
+    }
+  }, [hasVotedStore, votedForId, viewState]);
+
+  useEffect(() => () => {
+    if (sealTimeoutRef.current) clearTimeout(sealTimeoutRef.current);
+    if (forceTimeoutRef.current) clearTimeout(forceTimeoutRef.current);
+  }, []);
   // Derived from store snapshot (stays in sync with server)
   const votedPlayers = new Set(storePlayers.filter(p => p.hasVoted).map(p => p.id));
 
@@ -37,7 +53,7 @@ function Vote() {
     setVotedForId(selected);
     gameActions.vote({ gameCode: gameCode!, playerId, votedPlayerId: selected });
 
-    setTimeout(() => {
+    sealTimeoutRef.current = setTimeout(() => {
       setViewState("waiting");
     }, 1200);
   };
@@ -47,7 +63,7 @@ function Vote() {
     setForcing(true);
     setShowForceConfirm(false);
     gameActions.forceVotes({ gameCode: gameCode!, playerId });
-    setTimeout(() => setForcing(false), 3000);
+    forceTimeoutRef.current = setTimeout(() => setForcing(false), 3000);
   }, [forcing, gameCode, playerId]);
 
   const others = storePlayers.filter((p) => p.id !== playerId);
@@ -165,16 +181,10 @@ function Vote() {
       )}
 
       {/* Leave button */}
-      <button
-        className="rr-leave-btn"
-        onClick={() => {
-          gameActions.leaveGame({ gameCode: gameCode!, playerId });
-          useGameStore.getState().reset();
-          navigate("/");
-        }}
-      >
+      <button className="rr-leave-btn" onClick={() => setShowLeaveConfirm(true)}>
         LEAVE
       </button>
+      {showLeaveConfirm && <LeaveConfirmModal onCancel={() => setShowLeaveConfirm(false)} onConfirm={() => { gameActions.leaveGame({ gameCode: gameCode!, playerId }); useGameStore.getState().reset(); navigate("/"); }} />}
     </div>
   );
 }

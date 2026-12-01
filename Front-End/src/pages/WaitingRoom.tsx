@@ -7,6 +7,7 @@ import HowToPlay from "../components/HowToPlay";
 import ShareButton from "../components/ShareButton";
 import "./WaitingRoom.css";
 import { gameActions, startPingInterval, stopPingInterval } from "../store/sockets";
+import { getSessionItem, setSessionItem } from "../utils/safeSessionStorage";
 
 // ===== CONSTANTS =====
 
@@ -71,6 +72,7 @@ function WaitingRoom() {
   const playerId = useGameStore((s) => s.playerId) || "";
   const isHost = useGameStore((s) => s.isHost);
   const players = useGameStore((s) => s.players);
+  const timerSeconds = useGameStore((s) => s.timerSeconds);
   const reset = useGameStore((s) => s.reset);
 
   const navigate = useNavigate();
@@ -79,11 +81,10 @@ function WaitingRoom() {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
   const [copied, setCopied] = useState(false);
-  const [startError, setStartError] = useState<string | null>(null);
   const [kickTarget, setKickTarget] = useState<{ id: string; name: string } | null>(null);
   const [htpOpen, setHtpOpen] = useState(false);
   const [htpPulsing, setHtpPulsing] = useState(() => {
-    return sessionStorage.getItem("wr_htp_seen") !== "true";
+    return getSessionItem("wr_htp_seen") !== "true";
   });
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [renameValue, setRenameValue] = useState("");
@@ -91,8 +92,14 @@ function WaitingRoom() {
   const [mounted, setMounted] = useState(false);
 
   const settingsRef = useRef<Settings>(settings);
+  useEffect(() => {
+    if (timerSeconds !== null) {
+      const timer = (timerSeconds / 60) as TimerOption;
+      setSettings((previous) => ({ ...previous, timer }));
+      settingsRef.current = { ...settingsRef.current, timer };
+    }
+  }, [timerSeconds]);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const startErrorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Mount animation
   useEffect(() => {
@@ -106,7 +113,6 @@ function WaitingRoom() {
   useEffect(() => {
     return () => {
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
-      if (startErrorTimeoutRef.current) clearTimeout(startErrorTimeoutRef.current);
     };
   }, []);
 
@@ -120,24 +126,37 @@ function WaitingRoom() {
   // ===== HANDLERS =====
 
   const handleCopyCode = useCallback(() => {
-    navigator.clipboard.writeText(gameCode || "");
-    setCopied(true);
-    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
-    copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000);
+    const showCopied = () => {
+      setCopied(true);
+      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+      copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000);
+    };
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(gameCode || "");
+        showCopied();
+      } catch {
+        const textarea = document.createElement("textarea");
+        textarea.value = gameCode || "";
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        try {
+          document.body.appendChild(textarea);
+          textarea.select();
+          if (document.execCommand("copy")) showCopied();
+        } catch {
+          setCopied(false);
+        } finally {
+          textarea.remove();
+        }
+      }
+    };
+    void copy();
   }, [gameCode]);
 
   const handleStartGame = useCallback(() => {
-    const allReady = players.length >= MIN_PLAYERS && players.every((p) => p.isReady);
-    if (!allReady) {
-      const notReadyCount = players.filter((p) => !p.isReady).length;
-      setStartError(`${notReadyCount} player(s) not ready yet`);
-      if (startErrorTimeoutRef.current) clearTimeout(startErrorTimeoutRef.current);
-      startErrorTimeoutRef.current = setTimeout(() => setStartError(null), 3000);
-      return;
-    }
-    setStartError(null);
     gameActions.startGame({ gameCode, playerId });
-  }, [players, gameCode, playerId]);
+  }, [gameCode, playerId]);
 
   const handleUpdateSettings = useCallback(() => {
     gameActions.settingsUpdate({ gameCode, playerId, settings: settingsRef.current });
@@ -159,7 +178,7 @@ function WaitingRoom() {
     setHtpOpen(true);
     if (htpPulsing) {
       setHtpPulsing(false);
-      sessionStorage.setItem("wr_htp_seen", "true");
+    setSessionItem("wr_htp_seen", "true");
     }
   }, [htpPulsing]);
 
@@ -188,7 +207,7 @@ function WaitingRoom() {
       return;
     }
     gameActions.changeName({ gameCode, playerId, newName: trimmed });
-    sessionStorage.setItem("werewolf_playerName", trimmed);
+    setSessionItem("werewolf_playerName", trimmed);
     setRenameModalOpen(false);
   }, [renameValue, gameCode, playerId]);
 
@@ -272,7 +291,6 @@ function WaitingRoom() {
         </div>
 
         <div className="wr-actions wr-anim-actions">
-          {startError && <div className="wr-error-message">{startError}</div>}
           {isHost && (
             <button className="wr-start-btn" onClick={handleStartGame} disabled={!canStart}>
               {startButtonText}
@@ -341,9 +359,9 @@ function WaitingRoom() {
                 <span className="wr-settings-option-label">DISCUSSION TIMER</span>
                 <span className="wr-settings-option-hint">Minutes per discussion round</span>
                 <div className="wr-settings-timer-options">
-                  {Object.entries(TimerOption).map(([key, value]) => (
+                  {Object.entries(TimerOption).map(([label, value]) => (
                     <button
-                      key={key}
+                      key={label}
                       className={`wr-settings-timer-btn ${settings.timer === value ? "wr-settings-timer-btn--active" : ""}`}
                       onClick={() => {
                         setSettings((prev) => {
@@ -354,17 +372,14 @@ function WaitingRoom() {
                       }}
                     >
                       <span className="wr-settings-timer-value">{value}</span>
-                      <span className="wr-settings-timer-label">{key}</span>
+                      <span className="wr-settings-timer-label">{label}</span>
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="wr-settings-option" style={{ marginTop: "20px" }}>
-                <div className="wr-settings-toggle-row"></div>
-              </div>
             </div>
             <div className="wr-settings-footer">
-              <button className="wr-settings-cancel" onClick={() => setSettingsModalOpen(false)}>
+              <button className="wr-settings-cancel" onClick={() => { const timer = timerSeconds === null ? DEFAULT_TIMER : (timerSeconds / 60) as TimerOption; const reverted = { ...settings, timer }; setSettings(reverted); settingsRef.current = reverted; setSettingsModalOpen(false); }}>
                 CANCEL
               </button>
               <button className="wr-settings-save" onClick={handleUpdateSettings}>

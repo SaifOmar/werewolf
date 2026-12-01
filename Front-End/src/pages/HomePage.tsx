@@ -6,7 +6,8 @@ import { characters, type CharacterData } from "../characters";
 import "./HomePage.css";
 import HowToPlay from "../components/HowToPlay";
 import { Team } from "@werewolf/shared";
-import { gameActions, connectSocket } from "../store/sockets";
+import { connectAndJoin } from "../store/sockets";
+import { getSessionItem, setSessionItem } from "../utils/safeSessionStorage";
 
 // ===== HELPERS =====
 
@@ -22,6 +23,23 @@ function teamLabel(team: string): string {
   return "VILLAGE TEAM";
 }
 
+function waitForGameJoin(code: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (useGameStore.getState().gameCode === code) { resolve(); return; }
+    const unsubscribe = useGameStore.subscribe((state) => {
+      if (state.gameCode === code) {
+        clearTimeout(timeout);
+        unsubscribe();
+        resolve();
+      }
+    });
+    const timeout = setTimeout(() => {
+      unsubscribe();
+      reject(new Error("Could not join the game. Please try again."));
+    }, 10000);
+  });
+}
+
 // ===== COMPONENT =====
 
 function HomePage() {
@@ -32,7 +50,7 @@ function HomePage() {
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
 
-  const [playerName, setPlayerName] = useState(() => sessionStorage.getItem("werewolf_playerName") || "");
+  const [playerName, setPlayerName] = useState(() => getSessionItem("werewolf_playerName") || "");
   const [gameCode, setGameCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -104,7 +122,7 @@ function HomePage() {
     setShowJoinModal(false);
     setShowHowToPlay(false);
     setError("");
-    setPlayerName(sessionStorage.getItem("werewolf_playerName") || "");
+    setPlayerName(getSessionItem("werewolf_playerName") || "");
     setGameCode("");
   }, []);
 
@@ -113,7 +131,7 @@ function HomePage() {
       setError("Name must be at least 2 characters");
       return;
     }
-    sessionStorage.setItem("werewolf_playerName", playerName.trim());
+    setSessionItem("werewolf_playerName", playerName.trim());
 
     setLoading(true);
     setError("");
@@ -122,6 +140,7 @@ function HomePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
+      if (!res.ok) throw new Error("Failed to create game");
       const data = await res.json();
       if (!data.success) {
         setError("Failed to create game");
@@ -129,11 +148,11 @@ function HomePage() {
         return;
       }
       const code = data.data.code;
-      connectSocket();
-      gameActions.joinGame({ gameCode: code, playerName: playerName.trim() });
+      connectAndJoin({ gameCode: code, playerName: playerName.trim() });
+      await waitForGameJoin(code);
       setShowCreateModal(false);
-    } catch {
-      setError("Could not connect to server");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not connect to server");
     } finally {
       setLoading(false);
     }
@@ -148,17 +167,17 @@ function HomePage() {
       setError("Game code must be 6 characters");
       return;
     }
-    sessionStorage.setItem("werewolf_playerName", playerName.trim());
+    setSessionItem("werewolf_playerName", playerName.trim());
     setLoading(true);
     setError("");
     try {
       const code = gameCode.trim().toLowerCase();
       const name = playerName.trim();
-      connectSocket();
-      gameActions.joinGame({ gameCode: code, playerName: name });
+      connectAndJoin({ gameCode: code, playerName: name });
+      await waitForGameJoin(code);
       setShowJoinModal(false);
-    } catch {
-      setError("Could not connect to server");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not connect to server");
     } finally {
       setLoading(false);
     }
