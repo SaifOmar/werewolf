@@ -58,7 +58,7 @@ export function registerPlayerHandlers(ctx: SocketContext): void {
 
     socket.join(game.code);
 
-    game.connectPlayer(player.id);
+    game.connectPlayer(player.id, socket.id);
     socket.emit(SOCKET_EVENTS.SERVER.UPDATE_GAME_SNAPSHOT, BuildGameSnapshot(game, player.id));
 
     console.log(`🔄 Player ${player.name} (${player.id}) rejoined game ${game.code} in phase ${game.phase}`);
@@ -130,19 +130,29 @@ export function registerPlayerHandlers(ctx: SocketContext): void {
     const player = game.players.find((p) => p.id === playerId);
     if (!player) throw new Error("Player not found in game");
 
-    game.players = game.players.filter((p) => p.id !== playerId);
-    game.readyPlayers.delete(playerId);
-    game.allPlayersReady = game.players.length > 0 && game.players.every((p) => game.readyPlayers.get(p.id) === true);
-    transferHostIfNeeded(game, playerId);
     socket.leave(gameCode);
-
     ctx.setCurrentGameCode(null);
     ctx.setCurrentPlayerId(null);
     (socket as any).playerId = undefined;
 
-    game.emit();
-
-    console.log(`Player ${player.name} left game ${gameCode}`);
+    if (game.phase === Phase.Waiting) {
+      const wasHost = game.host === playerId;
+      game.removePlayerInWaiting(playerId);
+      if (wasHost && game.host && game.host !== playerId) {
+        io.sockets.sockets.forEach((otherSocket: PlayerSocket) => {
+          if (otherSocket.playerId === game.host && otherSocket.rooms.has(game.code)) {
+            otherSocket.emit(SOCKET_EVENTS.SERVER.HOST_TRANSFERRED, {
+              message: `${player.name} left the lobby. You are now the host!`,
+            });
+          }
+        });
+      }
+      console.log(`Player ${player.name} left waiting lobby ${gameCode}`);
+    } else {
+      // Mid-game policy: keep player in game.players, mark disconnected so auto-actions/force-votes handle them
+      game.disconnectPlayer(playerId, socket.id);
+      console.log(`Player ${player.name} disconnected mid-game from ${gameCode}`);
+    }
   }));
 
   socket.on(SOCKET_EVENTS.CLIENT.PLAYER_READY, safeHandler("playerReady", socket, (data: { gameCode?: string; ready?: boolean }) => {
@@ -154,8 +164,10 @@ export function registerPlayerHandlers(ctx: SocketContext): void {
     console.log(`Player ${playerId} : ${player.name} ${game.readyPlayers.get(playerId) ? "is ready" : "is not ready"}`);
   }));
 
-  socket.on(SOCKET_EVENTS.CLIENT.PING_MEASURE, (_data: any) => {
-    return;
+  socket.on(SOCKET_EVENTS.CLIENT.PING_MEASURE, (_data: any, callback?: () => void) => {
+    if (typeof callback === "function") {
+      callback();
+    }
   });
 
   socket.on(SOCKET_EVENTS.CLIENT.REPORT_PING, safeHandler("reportPing", socket, (data: { gameCode?: string; ping?: number }) => {
@@ -166,8 +178,10 @@ export function registerPlayerHandlers(ctx: SocketContext): void {
     const game = getGameOrThrow(manager, gameCode);
 
     if (!game.gamePings) game.gamePings = {};
+    if (!game.gamePingTimestamps) game.gamePingTimestamps = {};
     game.gamePings[playerId] = Math.round(data.ping);
+    game.gamePingTimestamps[playerId] = Date.now();
 
-    game.emit();
+    game.emitPingsIfDue();
   }));
 }

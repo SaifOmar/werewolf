@@ -15,14 +15,7 @@ export function registerConnectionHandler(ctx: SocketContext): void {
 
     if (game && currentPlayerId) {
       if (player) {
-        if (game.gamePings) {
-          delete game.gamePings[currentPlayerId];
-          if (game.gamePingTimestamps) {
-            delete game.gamePingTimestamps[currentPlayerId];
-          }
-        }
-
-        game.disconnectPlayer(currentPlayerId);
+        game.disconnectPlayer(currentPlayerId, socket.id);
       }
     }
 

@@ -103,13 +103,18 @@ export class Manager {
     const now = Date.now();
     const finishedTtl = 5 * 60 * 1000; // 5 minutes after game ended
     const orphanTtl = 30 * 60 * 1000; // 30 minutes of no activity
+    const waitingTtl = 30 * 60 * 1000; // 30 minutes for abandoned waiting rooms
 
     const expired = this.games.filter((game) => {
       // Finished games past TTL
       if (game.phase === Phase.EndGame && game.endedAt && now - game.endedAt > finishedTtl) {
         return true;
       }
-      // Orphaned games — no activity for 30 minutes and not in waiting/endgame
+      // Abandoned waiting rooms past TTL
+      if (game.phase === Phase.Waiting && now - game.lastActivityAt > waitingTtl) {
+        return true;
+      }
+      // Orphaned active games — no activity for 30 minutes
       if (game.phase !== Phase.Waiting && game.phase !== Phase.EndGame && now - game.lastActivityAt > orphanTtl) {
         return true;
       }

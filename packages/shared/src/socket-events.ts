@@ -27,6 +27,7 @@ export const SOCKET_EVENTS = {
     ERROR: "error",
     KICKED: "kicked",
     HOST_TRANSFERRED: "hostTransferred",
+    PINGS_UPDATE: "pingsUpdate",
     VOICE_NEW_PEER: "voiceNewPeer",
     VOICE_OFFER: "voiceOffer",
     VOICE_ANSWER: "voiceAnswer",

@@ -63,9 +63,16 @@ export interface GameStore {
   // Players list
   players: PlayerInfo[];
 
+  // Connection & UI feedback
+  connectionStatus: "connected" | "disconnected" | "reconnecting";
+  lastError: string | null;
+
   // Actions
   setSession: (data: { gameCode: string; playerId: string; playerName: string; isHost: boolean; sessionToken?: string | null }) => void;
   setIsHost: (isHost: boolean) => void;
+  setPings: (pings: Record<string, number>) => void;
+  setConnectionStatus: (status: "connected" | "disconnected" | "reconnecting") => void;
+  setLastError: (message: string | null) => void;
   setRoleInfo: (data: { roleName: string; roleTeam: string; roleDescription?: string }) => void;
   setHasConfirmedRole: (value: boolean) => void;
   setNightData: (data: Partial<Pick<GameStore, "roleQueue" | "groundCards" | "initialActiveRole" | "hasPerformedAction" | "lastActionResult">>) => void;
@@ -112,6 +119,8 @@ const initialState = {
   playerRoles: [],
   actionHistory: [],
   players: [],
+  connectionStatus: "connected" as const,
+  lastError: null,
 };
 
 export const useGameStore = create<GameStore>()(
@@ -129,6 +138,17 @@ export const useGameStore = create<GameStore>()(
         })),
 
       setIsHost: (isHost) => set({ isHost }),
+
+      setPings: (pings) =>
+        set((state) => ({
+          players: state.players.map((p) =>
+            pings[p.id] !== undefined ? { ...p, ping: pings[p.id] } : p,
+          ),
+        })),
+
+      setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
+
+      setLastError: (lastError) => set({ lastError }),
 
 
       setRoleInfo: (data) =>

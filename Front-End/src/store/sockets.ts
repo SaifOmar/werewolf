@@ -18,8 +18,10 @@ const PING_INTERVAL = 4000;
 let pingIntervalId: ReturnType<typeof setInterval> | null = null;
 
 let initialized = false;
+let isLeaving = false;
 
 function measurePing(gameCode: string, playerId: string) {
+  if (!socket.connected) return;
   const start = Date.now();
   socket.volatile.emit(SOCKET_EVENTS.CLIENT.PING_MEASURE, { gameCode, playerId }, () => {
     const latency = Date.now() - start;
@@ -41,6 +43,8 @@ export function stopPingInterval(): void {
 }
 
 export function connectAndJoin(data: JoinGameData): () => void {
+  isLeaving = false;
+  if (!initialized) socketListners();
   const doJoin = () => socket.emit(SOCKET_EVENTS.CLIENT.JOIN_GAME, data);
   if (socket.connected) {
     doJoin();
@@ -60,13 +64,34 @@ function socketListners(): void {
   initialized = true;
 
   socket.on("connect", () => {
-    const { gameCode, playerId, playerName, sessionToken } = useGameStore.getState();
-    if (gameCode && playerId && playerName && sessionToken) {
+    const store = useGameStore.getState();
+    store.setConnectionStatus("connected");
+    const { gameCode, playerId, playerName, sessionToken } = store;
+    if (!isLeaving && gameCode && playerId && playerName && sessionToken) {
       socket.emit(SOCKET_EVENTS.CLIENT.REJOIN_GAME, { gameCode, playerId, playerName, sessionToken });
     }
   });
 
+  socket.on("disconnect", () => {
+    useGameStore.getState().setConnectionStatus("disconnected");
+  });
+
+  socket.io.on("reconnect_attempt", () => {
+    useGameStore.getState().setConnectionStatus("reconnecting");
+  });
+
+  socket.io.on("reconnect_failed", () => {
+    const store = useGameStore.getState();
+    store.setConnectionStatus("disconnected");
+    store.setLastError("Connection lost. Please refresh to reconnect.");
+  });
+
+  socket.on("connect_error", () => {
+    useGameStore.getState().setConnectionStatus("reconnecting");
+  });
+
   socket.on(SOCKET_EVENTS.SERVER.UPDATE_GAME_SNAPSHOT, (snapshot: UpdateGamePayload) => {
+    if (isLeaving) return;
     const store = useGameStore.getState();
     const prevPlayerId = store.playerId;
 
@@ -81,24 +106,42 @@ function socketListners(): void {
         isHost: me?.isHost ?? false,
         sessionToken: snapshot.playerPrivateData?.sessionToken ?? null,
       });
-      if (me?.name) sessionStorage.setItem("werewolf_playerName", me.name);
+      if (me?.name) {
+        try {
+          sessionStorage.setItem("werewolf_playerName", me.name);
+        } catch {
+          // Ignore restricted storage environments
+        }
+      }
       return;
     }
 
     if (prevPlayerId && !snapshot.yourPlayerId) {
+      stopPingInterval();
       store.reset();
       window.location.href = "/";
     }
   });
 
-  socket.on(SOCKET_EVENTS.SERVER.KICKED, () => {
+  socket.on(SOCKET_EVENTS.SERVER.PINGS_UPDATE, (data: { pings: Record<string, number> }) => {
+    if (data?.pings) {
+      useGameStore.getState().setPings(data.pings);
+    }
+  });
+
+  socket.on(SOCKET_EVENTS.SERVER.KICKED, (data?: { message?: string }) => {
+    stopPingInterval();
     const store = useGameStore.getState();
     store.reset();
+    if (data?.message) store.setLastError(data.message);
     window.location.href = "/";
   });
 
   socket.on(SOCKET_EVENTS.SERVER.ERROR, (data: { message: string }) => {
     console.error("Server error:", data.message);
+    if (data?.message) {
+      useGameStore.getState().setLastError(data.message);
+    }
   });
 
   socket.on(SOCKET_EVENTS.SERVER.HOST_TRANSFERRED, () => {
@@ -107,12 +150,21 @@ function socketListners(): void {
 }
 
 export const gameActions = {
-  joinGame: (data: JoinGameData) => socket.emit(SOCKET_EVENTS.CLIENT.JOIN_GAME, data),
+  joinGame: (data: JoinGameData) => {
+    isLeaving = false;
+    socket.emit(SOCKET_EVENTS.CLIENT.JOIN_GAME, data);
+  },
 
-  rejoinGame: (data: RejoinGameData) => socket.emit(SOCKET_EVENTS.CLIENT.REJOIN_GAME, data),
+  rejoinGame: (data: RejoinGameData) => {
+    isLeaving = false;
+    socket.emit(SOCKET_EVENTS.CLIENT.REJOIN_GAME, data);
+  },
 
-  leaveGame: (data: { gameCode: string; playerId: string }) =>
-    socket.emit(SOCKET_EVENTS.CLIENT.LEAVE_GAME, data),
+  leaveGame: (data: { gameCode: string; playerId: string }) => {
+    isLeaving = true;
+    stopPingInterval();
+    socket.emit(SOCKET_EVENTS.CLIENT.LEAVE_GAME, data);
+  },
 
   playerReady: (data: { gameCode: string; playerId: string; ready: boolean }) =>
     socket.emit(SOCKET_EVENTS.CLIENT.PLAYER_READY, data),

@@ -71,11 +71,15 @@ export class Game {
   io: Server<ClientToServerEvents, ServerToClientEvents>;
   nightTimeRemaining: number = 0;
   connectedPlayers: Set<PlayerId> = new Set();
+  activeSockets: Map<PlayerId, string> = new Map();
+  waitingPruneTimers: Map<PlayerId, NodeJS.Timeout> = new Map();
   hostTransferTimeout: NodeJS.Timeout | null = null;
   roleRevealTimeout: NodeJS.Timeout | null = null;
   roleRevealEndsAt: number | null = null;
+  private lastPingBroadcastAt: number = 0;
 
   readonly disconnectGraceSeconds = 10;
+  readonly waitingPruneSeconds = 30;
   private availableRoles: Role[] = [];
   private nightManager: NightPhaseManager;
   private voteResolver: VoteResolver;
@@ -133,9 +137,58 @@ export class Game {
     }
     socket.join(this.code); // WARNING: this should be a promise if we ever want to use adapters like redis
     (socket as PlayerSocket).playerId = player.id;
-    this.connectPlayer(player.id);
+    this.touchActivity();
+    this.connectPlayer(player.id, socket.id);
 
     this.emit();
+  }
+
+  touchActivity(): void {
+    this.lastActivityAt = Date.now();
+  }
+
+  removePlayerInWaiting(playerId: PlayerId): Player | undefined {
+    const player = this.players.find((p) => p.id === playerId);
+    if (!player) return undefined;
+
+    this.clearWaitingPruneTimer(playerId);
+    this.players = this.players.filter((p) => p.id !== playerId);
+    this.readyPlayers.delete(playerId);
+    this.connectedPlayers.delete(playerId);
+    this.activeSockets.delete(playerId);
+    delete this.gamePings[playerId];
+    delete this.gamePingTimestamps[playerId];
+    this.allPlayersReady = this.arePlayersReady();
+
+    if (this.host === playerId && this.players.length > 0) {
+      if (this.hostTransferTimeout) {
+        clearTimeout(this.hostTransferTimeout);
+        this.hostTransferTimeout = null;
+      }
+      const firstConnected = this.players.find((p) => this.connectedPlayers.has(p.id));
+      const newHost = firstConnected ?? this.players[0];
+      this.host = newHost.id;
+      this.logger.info(`Host transferred to ${newHost.name} (${this.host})`);
+    }
+
+    this.touchActivity();
+    this.emit();
+    return player;
+  }
+
+  private clearWaitingPruneTimer(playerId: PlayerId): void {
+    const timer = this.waitingPruneTimers.get(playerId);
+    if (timer) {
+      clearTimeout(timer);
+      this.waitingPruneTimers.delete(playerId);
+    }
+  }
+
+  private clearAllWaitingPruneTimers(): void {
+    for (const timer of this.waitingPruneTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.waitingPruneTimers.clear();
   }
 
   playerReady(playerId: PlayerId, explicitReady?: boolean) {
@@ -147,6 +200,7 @@ export class Game {
     const ready = typeof explicitReady === "boolean" ? explicitReady : !current;
     this.readyPlayers.set(playerId, ready);
     this.allPlayersReady = this.arePlayersReady();
+    this.touchActivity();
 
     this.emit();
   }
@@ -165,6 +219,7 @@ export class Game {
       throw new Error("Invalid timer setting");
     }
     this.timer = settings.timer;
+    this.touchActivity();
 
     this.emit();
   }
@@ -196,7 +251,7 @@ export class Game {
 
     // NOTE : we always need to emit before we disconnect
     this.io.sockets.sockets.forEach((socket: PlayerSocket) => {
-      if (socket.playerId === kickedPlayerId) {
+      if (socket.playerId === kickedPlayerId && socket.rooms.has(this.code)) {
         socket.emit(SOCKET_EVENTS.SERVER.KICKED, {
           message: "You have been removed from the game",
         });
@@ -204,14 +259,58 @@ export class Game {
       }
     });
 
+    this.clearWaitingPruneTimer(kickedPlayerId);
+    this.connectedPlayers.delete(kickedPlayerId);
+    this.activeSockets.delete(kickedPlayerId);
+    delete this.gamePings[kickedPlayerId];
+    delete this.gamePingTimestamps[kickedPlayerId];
+
     return player;
   }
 
-  connectPlayer(playerId: PlayerId): void {
+  private scheduleHostTransfer(disconnectedHostId: PlayerId): void {
+    if (this.hostTransferTimeout) {
+      clearTimeout(this.hostTransferTimeout);
+    }
+    this.hostTransferTimeout = setTimeout(() => {
+      if (this.host !== disconnectedHostId || this.connectedPlayers.has(disconnectedHostId)) {
+        this.hostTransferTimeout = null;
+        return;
+      }
+      const firstConnected = this.players.find((p) =>
+        this.connectedPlayers.has(p.id),
+      );
+      if (firstConnected) {
+        const oldHost = this.players.find((p) => p.id === disconnectedHostId);
+        this.host = firstConnected.id;
+        this.logger.info(
+          `Host transferred to ${firstConnected.name} (disconnect timeout)`,
+        );
+
+        this.io.sockets.sockets.forEach((socket: PlayerSocket) => {
+          if (socket.playerId === firstConnected.id && socket.rooms.has(this.code)) {
+            const oldName = oldHost?.name ?? "The previous host";
+            socket.emit(SOCKET_EVENTS.SERVER.HOST_TRANSFERRED, {
+              message: `${oldName} disconnected. You are now the host!`,
+            });
+          }
+        });
+      }
+      this.hostTransferTimeout = null;
+      this.emit();
+    }, this.disconnectGraceSeconds * 1000);
+  }
+
+  connectPlayer(playerId: PlayerId, socketId?: string): void {
     const player = this.players.find((p) => p.id === playerId);
     if (!player) return;
 
+    this.clearWaitingPruneTimer(playerId);
+    if (socketId) {
+      this.activeSockets.set(playerId, socketId);
+    }
     this.connectedPlayers.add(playerId);
+    this.touchActivity();
 
     if (this.hostTransferTimeout && this.host === playerId) {
       clearTimeout(this.hostTransferTimeout);
@@ -219,52 +318,46 @@ export class Game {
       this.logger.info(`Host ${player.name} reconnected, transfer cancelled`);
     }
 
+    // Handle all-disconnected deadlock: non-host reconnected while host is still offline
+    if (this.host && this.host !== playerId && !this.connectedPlayers.has(this.host) && !this.hostTransferTimeout) {
+      this.scheduleHostTransfer(this.host);
+    }
+
     this.emit();
   }
 
-  // WARN: this code looks fishy, but it works
-  disconnectPlayer(playerId: PlayerId): void {
+  disconnectPlayer(playerId: PlayerId, socketId?: string): void {
     const player = this.players.find((p) => p.id === playerId);
     if (!player) return;
 
+    // Ignore stale disconnect from an older socket after player already rejoined on a new socket
+    if (socketId && this.activeSockets.has(playerId) && this.activeSockets.get(playerId) !== socketId) {
+      return;
+    }
+
+    this.activeSockets.delete(playerId);
     this.connectedPlayers.delete(playerId);
+    delete this.gamePings[playerId];
+    delete this.gamePingTimestamps[playerId];
     this.logger.info(`Player ${player.name} disconnected`);
 
     if (this.host === playerId && this.connectedPlayers.size > 0) {
-      if (this.hostTransferTimeout) {
-        clearTimeout(this.hostTransferTimeout);
-      }
-      this.hostTransferTimeout = setTimeout(() => {
-        if (this.host !== playerId) {
-          this.hostTransferTimeout = null;
-          return;
-        }
-        const firstConnected = this.players.find((p) =>
-          this.connectedPlayers.has(p.id),
-        );
-        if (firstConnected) {
-          const oldHost = this.players.find((p) => p.id === playerId);
-          this.host = firstConnected.id;
-          this.logger.info(
-            `Host transferred to ${firstConnected.name} (disconnect timeout)`,
-          );
-
-          this.io.sockets.sockets.forEach((socket: PlayerSocket) => {
-            if (socket.playerId === firstConnected.id) {
-              const oldName = oldHost?.name ?? "The previous host";
-              socket.emit(SOCKET_EVENTS.SERVER.HOST_TRANSFERRED, {
-                message: `${oldName} disconnected. You are now the host!`,
-              });
-            }
-          });
-        }
-        this.hostTransferTimeout = null;
-        this.emit();
-      }, this.disconnectGraceSeconds * 1000);
-
+      this.scheduleHostTransfer(playerId);
       this.logger.info(
         `Host ${player.name} disconnected, waiting ${this.disconnectGraceSeconds}s for reconnect`,
       );
+    }
+
+    // Auto-prune disconnected ghosts in Waiting phase after grace period
+    if (this.phase === Phase.Waiting) {
+      this.clearWaitingPruneTimer(playerId);
+      const timer = setTimeout(() => {
+        this.waitingPruneTimers.delete(playerId);
+        if (this.phase === Phase.Waiting && !this.connectedPlayers.has(playerId)) {
+          this.removePlayerInWaiting(playerId);
+        }
+      }, this.waitingPruneSeconds * 1000);
+      this.waitingPruneTimers.set(playerId, timer);
     }
 
     this.emit();
@@ -325,6 +418,8 @@ export class Game {
     );
     this.roleQueueIndex = 0;
 
+    this.clearAllWaitingPruneTimers();
+    this.touchActivity();
     this.phase = Phase.Role;
     this.roleRevealEndsAt = Date.now() + 30000;
     this.roleRevealTimeout = setTimeout(() => {
@@ -343,6 +438,7 @@ export class Game {
     this.getPlayerById(playerId);
 
     this.confirmedPlayerRoleReveal.push(playerId);
+    this.touchActivity();
 
     if (this.confirmedPlayerRoleReveal.length === this.players.length) {
       if (this.roleRevealTimeout) {
@@ -375,6 +471,7 @@ export class Game {
     const player = this.getPlayerById(playerId);
     const roleName = player.getOriginalRole().name;
     this.confirmedPlayerPerformActions.push(playerId);
+    this.touchActivity();
 
     const remaining = (this.currentGameRolesMap.get(roleName) || 1) - 1;
     this.currentGameRolesMap.set(roleName, remaining);
@@ -441,6 +538,7 @@ export class Game {
     if (this.phase !== Phase.Discussion) {
       throw new Error("Cannot skip to vote when not in discussion phase");
     }
+    this.touchActivity();
     this.startVoting();
   }
 
@@ -473,6 +571,7 @@ export class Game {
     }
 
     this.votes.push({ voter: player, vote: vote });
+    this.touchActivity();
     if (vote === "noWerewolf") {
       this.logger.log(
         `Voter: ${voter.name} has voted for No Werewolf`,
@@ -610,8 +709,33 @@ export class Game {
 
   destroy(): void {
     clearInterval(this.timerInterval);
+    if (this.hostTransferTimeout) {
+      clearTimeout(this.hostTransferTimeout);
+      this.hostTransferTimeout = null;
+    }
+    if (this.roleRevealTimeout) {
+      clearTimeout(this.roleRevealTimeout);
+      this.roleRevealTimeout = null;
+    }
+    this.clearAllWaitingPruneTimers();
     this.nightManager.clearTimers();
+    this.activeSockets.clear();
+    this.connectedPlayers.clear();
     this.players = [];
+  }
+
+  emitPingsIfDue(force = false): void {
+    const now = Date.now();
+    if (!force && now - this.lastPingBroadcastAt < 3000) {
+      return;
+    }
+    this.lastPingBroadcastAt = now;
+    const pings = { ...this.gamePings };
+    this.io.sockets.sockets.forEach((socket: PlayerSocket) => {
+      if (socket.rooms.has(this.code)) {
+        socket.emit(SOCKET_EVENTS.SERVER.PINGS_UPDATE, { pings });
+      }
+    });
   }
 
   // ── Internal Helpers ──────────────────────────────────────────────

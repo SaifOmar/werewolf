@@ -43,6 +43,7 @@ export interface ServerToClientEvents {
   error: (data: { message: string }) => void;
   kicked: (data: { message: string }) => void;
   hostTransferred: (data: { message: string }) => void;
+  pingsUpdate: (data: { pings: Record<string, number> }) => void;
 
   // TODO: revaemp
   voiceNewPeer: (data: { playerId: PlayerId }) => void;
