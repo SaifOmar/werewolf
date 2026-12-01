@@ -29,6 +29,7 @@ export class Insomniac implements Role {
 
       const originalRole = player.getOriginalRole();
       const currentRole = player.getRole();
+      player.setRole(currentRole, true);
       const hasChanged = originalRole.name !== currentRole.name;
 
       return {

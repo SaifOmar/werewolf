@@ -29,7 +29,8 @@ export class Joker implements Role {
         throw new Error(`Invalid action for Joker. Expected 'joker', received '${action.type}'.`);
       }
 
-      const groundRole = game.groundRoles.find((r) => r.id === action.targetRoleId);
+      const position = /^ground-(\d+)$/.exec(action.targetRoleId);
+      const groundRole = position ? game.groundRoles[Number(position[1])] : game.groundRoles.find((r) => r.id === action.targetRoleId);
 
       if (!groundRole) {
         throw new Error("Ground role not found");

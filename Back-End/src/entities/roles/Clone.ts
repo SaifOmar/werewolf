@@ -43,7 +43,7 @@ export class Clone implements Role {
       const clonedRoleName = clonedRole.name.toLowerCase();
 
       // Set the clone's role to the copied role
-      player.setRole(clonedRole);
+      player.setRole(clonedRole, true);
       (player as any).originalRole = clonedRole;
       (player as any)._wasClone = true;
 
@@ -99,7 +99,7 @@ export class Clone implements Role {
       let groundCards: any = null;
       if (needsSecondAction && (clonedRoleName === "seer" || clonedRoleName === "drunk" || clonedRoleName === "joker")) {
         groundCards = game.groundRoles.map((r, index) => ({
-          id: r.id,
+          id: `ground-${index}`,
           label: `Ground Card ${index + 1}`,
         }));
       }

@@ -76,8 +76,7 @@ function buildVisionMessage(roleName: string, result: Record<string, unknown>): 
       }
       const wolves = result.werewolves as Array<{ name: string }> | undefined;
       if (Array.isArray(wolves) && wolves.length > 0) {
-        const names = wolves.map((w) => w.name).join(", ");
-        return `The Werewolf saw that ${names} ${wolves.length > 1 ? "are Werewolves" : "is also a Werewolf"}.`;
+        return `The Werewolf saw ${wolves.length} other ${wolves.length > 1 ? "Werewolves" : "Werewolf"}.`;
       }
       return "The Werewolf performed their action.";
     }
@@ -85,8 +84,7 @@ function buildVisionMessage(roleName: string, result: Record<string, unknown>): 
     case "minion": {
       const wolves = result.werewolves as Array<{ name: string }> | undefined;
       if (Array.isArray(wolves) && wolves.length > 0) {
-        const names = wolves.map((w) => w.name).join(", ");
-        return `The Minion saw that the Werewolves are: ${names}.`;
+        return `The Minion saw ${wolves.length} ${wolves.length > 1 ? "Werewolves" : "Werewolf"}.`;
       }
       return "The Minion found no Werewolves.";
     }
@@ -111,8 +109,7 @@ function buildVisionMessage(roleName: string, result: Record<string, unknown>): 
     case "mason": {
       const masons = result.masons as Array<{ name: string }> | undefined;
       if (Array.isArray(masons) && masons.length > 0) {
-        const names = masons.map((m) => m.name).join(", ");
-        return `The Mason saw ${names} as a fellow Mason.`;
+        return `The Mason saw ${masons.length} fellow ${masons.length > 1 ? "Masons" : "Mason"}.`;
       }
       return "The Mason is alone.";
     }
@@ -125,9 +122,6 @@ function buildVisionMessage(roleName: string, result: Record<string, unknown>): 
     }
 
     case "troublemaker": {
-      if (typeof result.player1Name === "string" && typeof result.player2Name === "string") {
-        return `The Troublemaker swapped ${result.player1Name} and ${result.player2Name}.`;
-      }
       return "The Troublemaker swapped two players.";
     }
 
@@ -149,9 +143,6 @@ function buildVisionMessage(roleName: string, result: Record<string, unknown>): 
     }
 
     case "warlock": {
-      if (typeof result.targetName === "string") {
-        return `The Warlock swapped ${result.targetName}'s role with a ground card.`;
-      }
       return "The Warlock swapped a player's role with a ground card.";
     }
 

@@ -77,8 +77,8 @@ export class Seer implements Role {
         if (!action.groundRole1?.id || !action.groundRole2?.id) {
           throw new Error("Seer ground action requires two ground cards");
         }
-        const groundRole1 = game.groundRoles.find((r) => r.id === action.groundRole1.id);
-        const groundRole2 = game.groundRoles.find((r) => r.id === action.groundRole2.id);
+        const groundRole1 = findGroundRole(game, action.groundRole1.id);
+        const groundRole2 = findGroundRole(game, action.groundRole2.id);
 
         if (!groundRole1 || !groundRole2) {
           throw new Error("Ground roles not found");
@@ -97,4 +97,9 @@ export class Seer implements Role {
       }
     };
   }
+}
+
+function findGroundRole(game: Game, id: string): Role | undefined {
+  const position = /^ground-(\d+)$/.exec(id);
+  return position ? game.groundRoles[Number(position[1])] : game.groundRoles.find((role) => role.id === id);
 }

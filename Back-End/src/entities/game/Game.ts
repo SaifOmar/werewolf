@@ -38,6 +38,8 @@ export class Game {
   code: string;
   votes: Vote[] = [];
   winners: Team;
+  isDraw: boolean = false;
+  eliminatedPlayerId: PlayerId | null = null;
 
   timer: TimerOption = DEFAULT_TIMER;
   timerInterval: NodeJS.Timeout;
@@ -297,6 +299,8 @@ export class Game {
       throw new Error("Not all players are ready");
     }
 
+    this.isDraw = false;
+    this.eliminatedPlayerId = null;
     this.currentGameRolesMap = new Map<string, number>();
     this.roleAssigner.assignRandomRoles(
       this.players,
@@ -530,6 +534,8 @@ export class Game {
     this.endedAt = Date.now();
     const result = this.voteResolver.calculateResults(votes, this.players);
     this.winners = result.winningTeam;
+    this.isDraw = result.isDraw;
+    this.eliminatedPlayerId = result.eliminatedPlayerId;
     this.logger.info(`number of events: ${this.numberOfEvents}`);
     this.emit();
   }
@@ -551,6 +557,8 @@ export class Game {
     }
 
     this.startedAt = null;
+    this.isDraw = false;
+    this.eliminatedPlayerId = null;
     this.allPlayersReady = false;
     this.groundRoles = [];
     this.prettyVotes = [];
@@ -666,7 +674,7 @@ export function BuildGameSnapshot(
       isConnected: game.connectedPlayers.has(p.id), //
     })),
     groundCards: game.groundRoles.map((r, i) => ({
-      id: r.id,
+      id: `ground-${i}`,
       label: `Ground Card ${i + 1}`,
     })),
     roleQueue: game.roleQueueWithTimer,
@@ -679,8 +687,8 @@ export function BuildGameSnapshot(
       startedAt: game.startedAt ?? null,
     },
     winners: game.winners ?? null,
-    isDraw: isEndGame ? game.winners === null : false,
-    eliminatedPlayerId: isEndGame ? resolveEliminatedPlayer(game) : null,
+    isDraw: isEndGame ? game.isDraw : false,
+    eliminatedPlayerId: isEndGame ? game.eliminatedPlayerId : null,
     resultsVotes: isEndGame
       ? game.prettyVotes.map((v) => ({
         voter: game.players.find((p) => p.id === v.voter)?.name ?? v.voter,
@@ -717,7 +725,7 @@ function buildPlayerPrivateData(
     return null;
   }
 
-  const role = player.getRole();
+  const role = game.phase === Phase.EndGame ? player.getRole() : player.getKnownRole();
   const originalRole = player.getOriginalRole();
   const voteEntry = game.votes.find((v) => v.voter === playerId);
 
@@ -733,16 +741,4 @@ function buildPlayerPrivateData(
     votedForId: voteEntry?.vote ?? null,
     lastActionResult: player.lastActionResult ?? null,
   };
-}
-
-// TODO(saif) : review this when we get to working on endgame
-function resolveEliminatedPlayer(game: Game): PlayerId | null {
-  const tally = new Map<string, number>();
-  for (const { vote } of game.prettyVotes) {
-    if (vote !== "noWerewolf") {
-      tally.set(vote, (tally.get(vote) ?? 0) + 1);
-    }
-  }
-  if (tally.size === 0) return null;
-  return [...tally.entries()].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 }

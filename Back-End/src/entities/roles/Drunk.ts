@@ -29,9 +29,10 @@ export class Drunk implements Role {
         throw new Error(`Invalid action for Drunk. Expected 'drunk', received '${action.type}'.`);
       }
 
-      const groundRoleIndex = game.groundRoles.findIndex((r) => r.id === action.targetRoleId);
+      const position = /^ground-(\d+)$/.exec(action.targetRoleId);
+      const groundRoleIndex = position ? Number(position[1]) : game.groundRoles.findIndex((r) => r.id === action.targetRoleId);
 
-      if (groundRoleIndex === -1) {
+      if (groundRoleIndex < 0 || groundRoleIndex >= game.groundRoles.length) {
         throw new Error("Ground role not found");
       }
 

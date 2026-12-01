@@ -46,8 +46,8 @@ export class Robber implements Role {
       const temp = player.getRole();
       const stolenRole = targetPlayer.getRole();
 
-      player.setRole(stolenRole);
-      targetPlayer.setRole(temp);
+      player.setRole(stolenRole, true);
+      targetPlayer.setRole(temp, false);
 
       return {
         newRole: stolenRole.name,
