@@ -411,8 +411,13 @@ export class Game {
     }
     this.groundRoles = this.availableRoles.slice(0, this.numberOfGroundRoles);
 
+    const deckRoleNames = new Set<string>([
+      ...this.currentGameRolesMap.keys(),
+      ...this.groundRoles.map((r) => r.name),
+    ]);
     this.roleQueue = this.roleAssigner.buildActiveRoleQueue(
       this.nightManager.getRoleTimers(),
+      deckRoleNames,
     );
     this.roleQueueIndex = 0;
 

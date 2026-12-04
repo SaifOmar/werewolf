@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Crown, CircleHelp } from "lucide-react";
+import { Crown, CircleHelp, Users } from "lucide-react";
 import { MIN_PLAYERS, TimerOption, DEFAULT_TIMER } from "@werewolf/shared";
 import { useGameStore } from "../store/gameStore";
 import HowToPlay from "../components/HowToPlay";
 import ShareButton from "../components/ShareButton";
+import VillageCanvas from "../components/VillageCanvas";
 import "./WaitingRoom.css";
 import { gameActions, startPingInterval, stopPingInterval } from "../store/sockets";
 import { getSessionItem, setSessionItem } from "../utils/safeSessionStorage";
@@ -90,6 +91,7 @@ function WaitingRoom() {
   const [renameValue, setRenameValue] = useState("");
   const [renameError, setRenameError] = useState("");
   const [mounted, setMounted] = useState(false);
+  const [playersOpen, setPlayersOpen] = useState(false);
 
   const settingsRef = useRef<Settings>(settings);
   useEffect(() => {
@@ -222,75 +224,90 @@ function WaitingRoom() {
   // ===== RENDER =====
 
   return (
-    <div className={`wr-page ${mounted ? "wr-page--mounted" : ""}`}>
+    <div className={`wr-page wr-page--village ${mounted ? "wr-page--mounted" : ""}`}>
+      <VillageCanvas gameCode={gameCode} localPlayerId={playerId} mode="waiting" players={players} />
       <div className="wr-vignette" />
 
-      {/* ===== MIDDLE: WAITING ROOM ===== */}
-      <div className="wr-center">
-        <div className="wr-title-row wr-anim-title">
-          {isHost ? (
-            <button className="wr-settings-btn wr-title-btn--left" onClick={() => setSettingsModalOpen(true)} aria-label="Settings">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
+      <div className="wr-hud-top">
+        <div className="wr-hud-bar wr-anim-title">
+          <div className="wr-hud-left">
+            {isHost && (
+              <button className="wr-settings-btn" onClick={() => setSettingsModalOpen(true)} aria-label="Settings">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </button>
+            )}
+            <button className="wr-hud-code" onClick={handleCopyCode}>
+              <span className="wr-hud-code-value">{gameCode?.toUpperCase()}</span>
+              <span className="wr-hud-code-hint">{copied ? "COPIED" : "COPY"}</span>
             </button>
-          ) : (
-            <div className="wr-title-btn--left" />
-          )}
-          <h1 className="wr-title">WAITING ROOM</h1>
-          <button className={`wr-hint-btn wr-title-btn--right${htpPulsing && settings.showHint ? " wr-hint-btn--pulse" : ""}`} onClick={handleHintClick} aria-label="How to play">
-            <CircleHelp size={34} strokeWidth={1.5} />
-          </button>
-        </div>
+            <ShareButton gameCode={gameCode || ""} />
+          </div>
 
-        <div className="wr-code-section wr-anim-code">
-          <span className="wr-code-label">GAME CODE</span>
-          <button className="wr-code-button" onClick={handleCopyCode}>
-            <span className="wr-code-text">{gameCode?.toUpperCase()}</span>
-            <span className="wr-copy-hint">{copied ? "COPIED!" : "TAP TO COPY"}</span>
-          </button>
-          <ShareButton gameCode={gameCode || ""} />
-        </div>
-
-        <div className="wr-player-section wr-anim-players">
-          <span className="wr-player-count">PLAYERS {players.length}/12</span>
-          <div className="wr-player-list">
-            {players.map((p, index) => {
-              const signal = pingToSignal(p.ping === 0 ? null : p.ping);
-              const isMe = p.id === playerId;
-              const showKickDots = isHost && !isMe;
-
-              return (
-                <div key={p.id} className="wr-player-row wr-anim-player-row" style={{ "--player-index": index } as React.CSSProperties}>
-                  <div className="wr-player-info">
-                    <span className={`wr-player-name ${p.isReady ? "wr-player-name--ready" : ""}`}>{p.name}</span>
-                    {p.isHost && (
-                      <span className="wr-host-badge" title="Host">
-                        <Crown size={13} strokeWidth={1.8} />
-                      </span>
-                    )}
-                  </div>
-                  <div className="wr-player-right">
-                    <SignalBars level={signal} />
-                    {isMe && (
-                      <button className="wr-dots-btn" onClick={handleRenameOpen} aria-label="Change name">
-                        ⋮
-                      </button>
-                    )}
-                    {showKickDots && (
-                      <button className="wr-dots-btn" onClick={() => setKickTarget({ id: p.id, name: p.name })} aria-label="Kick player">
-                        ⋮
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+          <div className="wr-hud-right">
+            <button
+              className={`wr-hud-players-btn${playersOpen ? " wr-hud-players-btn--open" : ""}`}
+              onClick={() => setPlayersOpen((open) => !open)}
+              aria-expanded={playersOpen}
+            >
+              <Users size={15} strokeWidth={1.8} />
+              <span>{players.length}/12</span>
+            </button>
+            <button className={`wr-hint-btn${htpPulsing && settings.showHint ? " wr-hint-btn--pulse" : ""}`} onClick={handleHintClick} aria-label="How to play">
+              <CircleHelp size={26} strokeWidth={1.6} />
+            </button>
           </div>
         </div>
 
-        <div className="wr-actions wr-anim-actions">
+        {playersOpen && (
+          <div className="wr-hud-drawer">
+            <div className="wr-hud-drawer-head">
+              <span className="wr-player-count">PLAYERS {players.length}/12</span>
+              <button className="wr-hud-drawer-close" onClick={() => setPlayersOpen(false)} aria-label="Close players">
+                ✕
+              </button>
+            </div>
+            <div className="wr-player-list">
+              {players.map((p, index) => {
+                const signal = pingToSignal(p.ping === 0 ? null : p.ping);
+                const isMe = p.id === playerId;
+                const showKickDots = isHost && !isMe;
+
+                return (
+                  <div key={p.id} className="wr-player-row wr-anim-player-row" style={{ "--player-index": index } as React.CSSProperties}>
+                    <div className="wr-player-info">
+                      <span className={`wr-player-name ${p.isReady ? "wr-player-name--ready" : ""}`}>{p.name}</span>
+                      {p.isHost && (
+                        <span className="wr-host-badge" title="Host">
+                          <Crown size={13} strokeWidth={1.8} />
+                        </span>
+                      )}
+                    </div>
+                    <div className="wr-player-right">
+                      <SignalBars level={signal} />
+                      {isMe && (
+                        <button className="wr-dots-btn" onClick={handleRenameOpen} aria-label="Change name">
+                          ⋮
+                        </button>
+                      )}
+                      {showKickDots && (
+                        <button className="wr-dots-btn" onClick={() => setKickTarget({ id: p.id, name: p.name })} aria-label="Kick player">
+                          ⋮
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="wr-hud-bottom wr-anim-actions">
+        <div className="wr-hud-actions">
           {isHost && (
             <button className="wr-start-btn" onClick={handleStartGame} disabled={!canStart}>
               {startButtonText}

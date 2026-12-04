@@ -1,0 +1,279 @@
+.vc-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+  background: #07060a;
+}
+
+.vc-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.vc-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+.vc-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.vc-joystick {
+  position: fixed;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  opacity: 0.62;
+  transition: opacity 0.18s ease;
+}
+
+.vc-joystick--active {
+  opacity: 0.96;
+}
+
+.vc-joystick-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(201, 168, 76, 0.42);
+  background: radial-gradient(circle, rgba(20, 16, 12, 0.35) 0%, rgba(10, 8, 8, 0.68) 100%);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.vc-joystick-knob {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e4c670 0%, #9b7930 70%, #5b4417 100%);
+  border: 1.5px solid rgba(245, 224, 160, 0.7);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
+  will-change: transform;
+}
+
+.vc-emote-area {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(76px, calc(env(safe-area-inset-bottom) + 58px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.vc-emote-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 168, 76, 0.5);
+  background: rgba(14, 11, 10, 0.84);
+  color: var(--color-gold, #c9a84c);
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 2px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.48);
+  transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.vc-emote-toggle:active {
+  transform: scale(0.95);
+}
+
+.vc-emote-toggle--open {
+  border-color: var(--color-gold-light, #e8c84a);
+  background: rgba(34, 26, 14, 0.92);
+}
+
+.vc-emote-tray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(66px, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 168, 76, 0.42);
+  background: rgba(12, 10, 10, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.vc-emote-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(201, 168, 76, 0.2);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text, #e8dcc8);
+  font-family: var(--font-body);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.vc-emote-option:hover:not(:disabled) {
+  background: rgba(201, 168, 76, 0.16);
+  border-color: rgba(201, 168, 76, 0.55);
+}
+
+.vc-emote-option:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.vc-emote-option:disabled {
+  opacity: 0.45;
+}
+
+.vc-emote-glyph {
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.vc-emote-label {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--color-text-muted, #9a8a70);
+}
+
+.vc-hint {
+  position: fixed;
+  left: 50%;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 8, 8, 0.56);
+  border: 1px solid rgba(201, 168, 76, 0.18);
+  color: rgba(232, 220, 200, 0.62);
+  font-family: var(--font-body);
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vc-joystick {
+    opacity: 0.32;
+  }
+
+  .vc-joystick:hover,
+  .vc-joystick--active {
+    opacity: 0.85;
+  }
+}
+
+@media (max-width: 600px) {
+  .vc-joystick {
+    width: 96px;
+    height: 96px;
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
+  .vc-joystick-knob {
+    width: 36px;
+    height: 36px;
+  }
+
+  .vc-emote-area {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 52px));
+  }
+
+  .vc-hint {
+    display: none;
+  }
+}
+
+.vc-night-action-area {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(76px, calc(env(safe-area-inset-bottom) + 58px));
+  pointer-events: auto;
+}
+
+.vc-night-action-btn {
+  min-width: 112px;
+  min-height: 76px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(201, 168, 76, 0.28);
+  background: rgba(12, 11, 16, 0.72);
+  color: rgba(232, 220, 200, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.vc-night-action-btn--ready {
+  border-color: var(--color-gold-light, #e8c84a);
+  background: radial-gradient(circle at 50% 30%, rgba(201, 168, 76, 0.32) 0%, rgba(22, 16, 10, 0.94) 100%);
+  color: #fff4d2;
+  box-shadow: 0 0 24px rgba(201, 168, 76, 0.38), 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.vc-night-action-btn--ready:active {
+  transform: scale(0.94);
+}
+
+.vc-night-action-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 1.6px;
+  text-align: center;
+}
+
+.vc-night-action-key {
+  font-family: var(--font-body);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: rgba(232, 200, 74, 0.75);
+}
+
+@media (max-width: 600px) {
+  .vc-night-action-area {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 52px));
+  }
+
+  .vc-night-action-btn {
+    min-width: 96px;
+    min-height: 68px;
+    padding: 10px 14px;
+  }
+
+  .vc-night-action-label {
+    font-size: 11px;
+  }
+}

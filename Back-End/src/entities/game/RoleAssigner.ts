@@ -107,15 +107,18 @@ export class RoleAssigner {
     return roleOrder;
   }
 
-  buildActiveRoleQueue(roleTimers: Map<string, number>): string[] {
+  buildActiveRoleQueue(roleTimers: Map<string, number>, deckRoleNames?: Set<string>): string[] {
     const roleOrder = [ROLE_NAMES.WEREWOLF, ROLE_NAMES.MINION, ROLE_NAMES.CLONE, ROLE_NAMES.SEER, ROLE_NAMES.MASON, ROLE_NAMES.ROBBER, ROLE_NAMES.TROUBLEMAKER, ROLE_NAMES.DRUNK, ROLE_NAMES.WARLOCK, ROLE_NAMES.INSOMNIAC, ROLE_NAMES.JOKER, ROLE_NAMES.ORACLE];
+    const activeOrder = deckRoleNames
+      ? roleOrder.filter((role) => deckRoleNames.has(role))
+      : roleOrder;
 
     let totalTime = 0;
-    roleOrder.forEach((role) => {
+    activeOrder.forEach((role) => {
       totalTime += roleTimers.get(role) || 10;
     });
     console.log(`⏱️ Total night duration: ${totalTime}s`);
 
-    return roleOrder;
+    return activeOrder;
   }
 }

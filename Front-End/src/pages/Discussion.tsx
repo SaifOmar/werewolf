@@ -7,6 +7,7 @@ import "./Discussion.css";
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
 import LeaveConfirmModal from "../components/LeaveConfirmModal";
+import VillageCanvas from "../components/VillageCanvas";
 
 // ===== HELPERS =====
 
@@ -40,6 +41,7 @@ function Discussion() {
   const navigate = useNavigate();
 
   const playerId = useGameStore((s) => s.playerId) || "";
+  const players = useGameStore((s) => s.players);
   const isHost = useGameStore((s) => s.isHost);
   const totalSeconds = useGameStore((s) => s.timerSeconds) || 360;
   const storeStartedAt = useGameStore((s) => s.startedAt);
@@ -118,36 +120,40 @@ function Discussion() {
   const roleTeam = roleName ? getRoleTeam(roleName) : Team.Village;
 
   return (
-    <div className="disc-page">
+    <div className="disc-page disc-page--village">
+      <VillageCanvas gameCode={gameCode || ""} localPlayerId={playerId} mode="discussion" players={players} />
       <div className="disc-vignette" />
 
-      <div className="disc-content">
-        <button className="disc-info-btn" onClick={() => setShowPhaseInfo(true)} aria-label="Phase info">
-          !
-        </button>
-
-        <h1 className="disc-title">DISCUSSION</h1>
-
-        {/* Voice Chat */}
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: "20px" }}>{/* <VoiceChat gameCode={gameCode || ""} playerId={playerId} /> */}</div>
-
-        {/* Timer */}
-        <div className="disc-timer-section">
-          {/* Circular ring */}
-          <div className="disc-timer-ring">
-            <svg viewBox="0 0 160 160">
-              <circle className="disc-ring-bg" cx="80" cy="80" r={RING_RADIUS} />
-              <circle className={`disc-ring-progress disc-ring-progress--${timerState}`} cx="80" cy="80" r={RING_RADIUS} strokeDasharray={RING_CIRCUMFERENCE} strokeDashoffset={dashOffset} />
-            </svg>
-            <span className={`disc-timer-text disc-timer-text--${timerState}`}>{formatTime(secondsLeft)}</span>
+      <div className="disc-hud">
+        <div className="disc-hud-bar">
+          <div className="disc-hud-timer">
+            <div className="disc-timer-ring disc-timer-ring--compact">
+              <svg viewBox="0 0 160 160">
+                <circle className="disc-ring-bg" cx="80" cy="80" r={RING_RADIUS} />
+                <circle className={`disc-ring-progress disc-ring-progress--${timerState}`} cx="80" cy="80" r={RING_RADIUS} strokeDasharray={RING_CIRCUMFERENCE} strokeDashoffset={dashOffset} />
+              </svg>
+              <span className={`disc-timer-text disc-timer-text--${timerState}`}>{formatTime(secondsLeft)}</span>
+            </div>
+            <div className="disc-hud-meta">
+              <h1 className="disc-title disc-title--compact">DISCUSSION</h1>
+              {secondsLeft === 0 && <p className="disc-times-up disc-times-up--compact">Moving to vote...</p>}
+            </div>
           </div>
 
-          {/* Linear bar */}
+          <div className="disc-hud-actions">
+            {isHost && secondsLeft > 0 && (
+              <button className="disc-skip-btn disc-skip-btn--compact" onClick={skipToVote} disabled={skipping}>
+                {skipping ? "SKIPPING..." : "SKIP TO VOTE"}
+              </button>
+            )}
+            <button className="disc-info-btn disc-info-btn--inline" onClick={() => setShowPhaseInfo(true)} aria-label="Phase info">
+              !
+            </button>
+          </div>
         </div>
 
-        {/* Night recap */}
         {roleName && (
-          <div className="disc-recap">
+          <div className="disc-recap disc-recap--floating">
             <button className="disc-recap-toggle" onClick={() => setShowResult(!showResult)}>
               <span>{showResult ? "HIDE" : "SHOW"} NIGHT RECAP</span>
               <span className="disc-recap-arrow">{showResult ? "▲" : "▼"}</span>
@@ -168,16 +174,6 @@ function Discussion() {
               </div>
             )}
           </div>
-        )}
-
-        {/* Times up */}
-        {secondsLeft === 0 && <p className="disc-times-up">Time's up! Moving to vote...</p>}
-
-        {/* Host skip button */}
-        {isHost && secondsLeft > 0 && (
-          <button className="disc-skip-btn" onClick={skipToVote} disabled={skipping}>
-            {skipping ? "SKIPPING..." : "SKIP TO VOTE"}
-          </button>
         )}
       </div>
 

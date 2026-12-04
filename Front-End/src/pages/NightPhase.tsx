@@ -1,62 +1,18 @@
-import { useState, useEffect, useRef, useCallback, type ComponentType } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-
-
-import ActionComplete from "../components/roles/ActionComplete";
-import WerewolfAction from "../components/roles/WerewolfAction";
-import MinionAction from "../components/roles/MinionAction";
-import CloneAction from "../components/roles/CloneAction";
-import SeerAction from "../components/roles/SeerAction";
-import MasonAction from "../components/roles/MasonAction";
-import RobberAction from "../components/roles/RobberAction";
-import TroublemakerAction from "../components/roles/TroublemakerAction";
-import DrunkAction from "../components/roles/DrunkAction";
-import InsomniacAction from "../components/roles/InsomniacAction";
-import JokerAction from "../components/roles/JokerAction";
-import WarlockAction from "../components/roles/WarlockAction";
-import OracleAction from "../components/roles/OracleAction";
-import NightRoleProgress from "../components/roles/NightRoleProgress";
-// import VoiceChat from "../components/VoiceChat";
-import "./NightPhase.css";
-
+import VillageCanvas from "../components/VillageCanvas";
+import { buildNightChoreographyCue } from "../village/nightChoreography";
+import {
+  buildNightInteractables,
+  formatNightResultBanner,
+  getEffectiveNightRole,
+  getNightObjectiveText,
+  resolveInteractableAction,
+} from "../village/nightInteractables";
+import type { NightInteractable } from "../village/types";
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
-
-// ===== TYPES =====
-
-interface CloneResult {
-  clonedRole: string;
-  clonedRoleTeam: string;
-  needsSecondAction: boolean;
-  autoResult: { message: string } | null;
-  groundCards: Array<{ id: string; label: string }> | null;
-  otherPlayers: Array<{ id: string; name: string }> | null;
-  message: string;
-}
-
-// ===== ROLE ACTION COMPONENT MAP =====
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ROLE_COMPONENTS: Record<string, ComponentType<any>> = {
-  werewolf: WerewolfAction,
-  minion: MinionAction,
-  clone: CloneAction,
-  seer: SeerAction,
-  mason: MasonAction,
-  robber: RobberAction,
-  troublemaker: TroublemakerAction,
-  drunk: DrunkAction,
-  insomniac: InsomniacAction,
-  joker: JokerAction,
-  warlock: WarlockAction,
-  oracle: OracleAction,
-};
-
-// Roles that show their action component in the "done" state
-const ROLES_WITH_PERSISTENT_ACTION = new Set(["werewolf", "minion", "seer", "mason", "robber", "troublemaker", "drunk", "joker", "clone", "insomniac", "warlock", "oracle"]);
-// ===== HELPERS =====
-
-// ===== COMPONENT =====
+import "./NightPhase.css";
 
 function NightPhase() {
   const { gameCode } = useParams();
@@ -67,155 +23,146 @@ function NightPhase() {
   const roleQueue = useGameStore((s) => s.roleQueue);
   const storeGroundCards = useGameStore((s) => s.groundCards);
   const storePlayers = useGameStore((s) => s.players);
-  const storeInitialActiveRole = useGameStore((s) => s.initialActiveRole);
+  const activeRole = useGameStore((s) => s.initialActiveRole) || "";
   const currentActiveRoleStartedAt = useGameStore((s) => s.currentActiveRoleStartedAt);
   const storeLastActionResult = useGameStore((s) => s.lastActionResult);
-  const myRole = useGameStore((s) => s.originalRole) || useGameStore((s) => s.roleName) || "";
+  const myRole = useGameStore((s) => s.originalRole || s.roleName || "");
 
   const [showSplash, setShowSplash] = useState(!hasAlreadyActed);
-  const [actionResult, setActionResult] = useState<Record<string, unknown> | null>(hasAlreadyActed ? storeLastActionResult : null);
-  const [groundCards, setGroundCards] = useState<Array<{ id: string; label: string }>>(storeGroundCards || []);
   const [roleTimer, setRoleTimer] = useState<number>(0);
-
-  // Phase info modal
   const [showPhaseInfo, setShowPhaseInfo] = useState(false);
+  const [submittedAction, setSubmittedAction] = useState<Record<string, unknown> | null>(null);
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
 
-  // Clone two-phase state
-  const cloneResult = (myRole.toLowerCase() === "clone" && storeLastActionResult && "clonedRole" in storeLastActionResult ? storeLastActionResult as unknown as CloneResult : null);
-  const awaitingCloneResultRef = useRef(false);
+  const cloneResult =
+    myRole.toLowerCase() === "clone" && storeLastActionResult && "clonedRole" in storeLastActionResult
+      ? storeLastActionResult
+      : null;
 
-  // Queue-level tracking
-  const [activeRole, setActiveRole] = useState<string>(storeInitialActiveRole || "");
-  const [queueTimer, setQueueTimer] = useState<number>(0);
+  const isMyTurn = !hasAlreadyActed && activeRole.toLowerCase() === myRole.toLowerCase();
+  const { effectiveRole, isCloneSecondPhase } = getEffectiveNightRole(myRole, cloneResult);
+  const hasSubmittedFinal = hasAlreadyActed || (submittedAction !== null && !(myRole.toLowerCase() === "clone" && isCloneSecondPhase && submittedAction.type === "clone"));
+  const canMove = isMyTurn && !hasSubmittedFinal;
 
-  // Derive isMyTurn from current state (no useState needed)
-  const isMyTurn = !hasAlreadyActed &&
-    storeInitialActiveRole?.toLowerCase() === myRole.toLowerCase();
-
-  // Splash screen timer — dismiss immediately when it becomes our turn so it never eats our timer
   useEffect(() => {
     if (!showSplash) return;
     if (isMyTurn) {
-      setShowSplash(false);
-      return;
+      const immediate = setTimeout(() => setShowSplash(false), 0);
+      return () => clearTimeout(immediate);
     }
-    const timer = setTimeout(() => {
-      setShowSplash(false);
-    }, 1500);
+    const timer = setTimeout(() => setShowSplash(false), 1400);
     return () => clearTimeout(timer);
   }, [showSplash, isMyTurn]);
 
-  // Sync active role from store
   useEffect(() => {
-    if (storeInitialActiveRole) setActiveRole(storeInitialActiveRole);
-  }, [storeInitialActiveRole]);
-
-  // Sync ground cards from store
-  useEffect(() => {
-    if (storeGroundCards) setGroundCards(storeGroundCards);
-  }, [storeGroundCards]);
-
-  // Sync action result from store (for rejoin)
-  useEffect(() => {
-    if (hasAlreadyActed && storeLastActionResult) {
-      setActionResult(storeLastActionResult);
+    if (!currentActiveRoleStartedAt || !activeRole) {
+      const clear = setTimeout(() => setRoleTimer(0), 0);
+      return () => clearTimeout(clear);
     }
-  }, [hasAlreadyActed, storeLastActionResult]);
-
-  // Per-role countdown timer from currentActiveRoleStartedAt
-  useEffect(() => {
-    if (!currentActiveRoleStartedAt || !storeInitialActiveRole) {
-      setRoleTimer(0);
-      setQueueTimer(0);
-      return;
-    }
-    const seconds = roleQueue.find(r => r.roleName.toLowerCase() === storeInitialActiveRole.toLowerCase())?.seconds ?? 10;
+    const seconds = roleQueue.find((r) => r.roleName.toLowerCase() === activeRole.toLowerCase())?.seconds ?? 10;
     const tick = () => {
       const elapsed = Math.floor(Math.max(0, Date.now() - currentActiveRoleStartedAt) / 1000);
-      const remaining = Math.max(seconds - elapsed, 0);
-      setRoleTimer(remaining);
-      setQueueTimer(remaining);
+      setRoleTimer(Math.max(seconds - elapsed, 0));
     };
-    tick();
+    const start = setTimeout(tick, 0);
     const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [currentActiveRoleStartedAt, storeInitialActiveRole, roleQueue]);
+    return () => {
+      clearTimeout(start);
+      clearInterval(id);
+    };
+  }, [currentActiveRoleStartedAt, activeRole, roleQueue]);
 
-  // ===== HANDLERS =====
-
-  const handleAction = useCallback(
-    (action: Record<string, unknown>) => {
-      gameActions.performAction({ gameCode: gameCode!, playerId, action });
-    },
-    [gameCode, playerId],
+  const interactables = useMemo(
+    () =>
+      buildNightInteractables({
+        role: effectiveRole,
+        localPlayerId: playerId,
+        players: storePlayers,
+        selectedPlayerIds,
+        canAct: canMove,
+      }),
+    [effectiveRole, playerId, storePlayers, selectedPlayerIds, canMove],
   );
 
-  const handleCloneFirstAction = useCallback(
-    (action: Record<string, unknown>) => {
-      awaitingCloneResultRef.current = true;
-      gameActions.performAction({ gameCode: gameCode!, playerId, action });
+  const handleNightInteract = useCallback(
+    (target: NightInteractable) => {
+      if (!canMove || !gameCode) return;
+      const resolved = resolveInteractableAction({
+        role: effectiveRole,
+        isCloneSecondPhase,
+        target,
+        selectedPlayerIds,
+        groundCards: storeGroundCards,
+      });
+      if (resolved.nextSelectedPlayerIds) {
+        setSelectedPlayerIds(resolved.nextSelectedPlayerIds);
+      }
+      if (resolved.action) {
+        setSubmittedAction(resolved.action);
+        gameActions.performAction({ gameCode, playerId, action: resolved.action });
+      }
     },
-    [gameCode, playerId],
+    [canMove, gameCode, effectiveRole, isCloneSecondPhase, selectedPlayerIds, storeGroundCards, playerId],
   );
 
-  // ===== RENDER HELPERS =====
+  const nightCue = useMemo(
+    () =>
+      buildNightChoreographyCue({
+        role: myRole,
+        localPlayerId: playerId,
+        players: storePlayers,
+        submittedAction,
+        actionResult: storeLastActionResult,
+        cloneResult,
+      }),
+    [myRole, playerId, storePlayers, submittedAction, storeLastActionResult, cloneResult],
+  );
 
-  const renderActionComponent = () => {
-    const roleLower = myRole.toLowerCase();
-    const Component = ROLE_COMPONENTS[roleLower];
-    if (!Component) return null;
+  const nightState = useMemo(
+    () => ({
+      isAwake: isMyTurn,
+      canMove,
+      interactables,
+      cue: nightCue,
+    }),
+    [isMyTurn, canMove, interactables, nightCue],
+  );
 
-    const locked = !isMyTurn && !hasAlreadyActed;
-    const baseProps = { onAction: handleAction, locked };
+  const objectiveText = getNightObjectiveText({
+    role: effectiveRole,
+    isMyTurn,
+    hasActed: hasSubmittedFinal,
+    activeRole,
+    selectedCount: selectedPlayerIds.length,
+  });
 
-    switch (roleLower) {
-      case "werewolf":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} groundCards={groundCards} actionResult={actionResult} />;
-      case "minion":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} actionResult={actionResult} />;
-      case "clone":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} groundCards={groundCards} onCloneFirstAction={handleCloneFirstAction} cloneResult={cloneResult} actionResult={actionResult} />;
-      case "seer":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} groundCards={groundCards} actionResult={actionResult} />;
-      case "mason":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} actionResult={actionResult} />;
-      case "robber":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} actionResult={actionResult} />;
-      case "troublemaker":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} actionResult={actionResult} />;
-      case "drunk":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} groundCards={groundCards} actionResult={actionResult} />;
-      case "joker":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} groundCards={groundCards} actionResult={actionResult} />;
-      case "insomniac":
-        return <Component {...baseProps} actionResult={actionResult} />;
-      case "warlock":
-        return <Component {...baseProps} playerId={playerId} players={storePlayers} groundCards={groundCards} actionResult={actionResult} />;
-      case "oracle":
-        return <Component {...baseProps} actionResult={actionResult} />;
-      default:
-        return <Component {...baseProps} />;
-    }
-  };
+  const resultBanner = useMemo(
+    () =>
+      formatNightResultBanner({
+        role: effectiveRole || myRole,
+        actionResult: storeLastActionResult,
+        cloneResult,
+      }),
+    [effectiveRole, myRole, storeLastActionResult, cloneResult],
+  );
 
-  const roleMaxSeconds = roleQueue.find(r => r.roleName === storeInitialActiveRole)?.seconds ?? 10;
+  const roleMaxSeconds = roleQueue.find((r) => r.roleName.toLowerCase() === activeRole.toLowerCase())?.seconds ?? 10;
+  const activeRoleIndex = roleQueue.findIndex((r) => r.roleName.toLowerCase() === activeRole.toLowerCase());
   const timerFraction = roleMaxSeconds > 0 ? roleTimer / roleMaxSeconds : 0;
   const isUrgent = roleTimer <= 5;
 
-  // Determine if this role uses a persistent action component (visual post-action state)
-  const roleLower = myRole.toLowerCase();
-  const hasPersistentAction = ROLES_WITH_PERSISTENT_ACTION.has(roleLower);
-
-  const showActionComponent = isMyTurn || hasAlreadyActed || hasPersistentAction;
-  const showGenericResult = hasAlreadyActed && actionResult && !hasPersistentAction;
-
-  // ===== RENDER =====
-
   return (
-    <div className="np-page">
+    <div className="np-page np-page--village">
+      <VillageCanvas
+        gameCode={gameCode || ""}
+        localPlayerId={playerId}
+        mode="night"
+        players={storePlayers}
+        nightState={nightState}
+        onNightInteract={handleNightInteract}
+      />
       <div className="np-vignette" />
 
-      {/* ===== SPLASH SCREEN ===== */}
       {showSplash && (
         <div className="np-splash">
           <div className="np-splash-content">
@@ -224,57 +171,74 @@ function NightPhase() {
         </div>
       )}
 
-      {/* ===== MAIN CONTENT (hidden during splash) ===== */}
       {!showSplash && (
-        <>
-          {/* Header — moon removed, divider kept */}
-          <div className="np-header">
-            <div className="np-header-inner">
-              <h1 className="np-phase-title">NIGHT PHASE</h1>
-              <div className="np-header-divider" />
-              <p className="np-role-label">{myRole ? myRole.toUpperCase() : "UNKNOWN"}</p>
+        <div className="np-hud">
+          <div className="np-hud-bar">
+            <div className="np-hud-role">
+              <span className="np-hud-kicker">YOUR ROLE</span>
+              <span className="np-hud-role-name">
+                {(isCloneSecondPhase ? `${myRole} → ${effectiveRole}` : myRole || "UNKNOWN").toUpperCase()}
+              </span>
             </div>
-            <button className="np-info-btn" onClick={() => setShowPhaseInfo(true)} aria-label="Phase info">
+
+            <div className="np-hud-turn">
+              <span className={`np-hud-active${isMyTurn ? " np-hud-active--mine" : ""}`}>
+                {isMyTurn ? "YOUR TURN" : activeRole ? `${activeRole.toUpperCase()} AWAKE` : "SLEEPING"}
+              </span>
+              {roleTimer > 0 && (
+                <div className="np-hud-timer-row">
+                  <div className="np-timer-track">
+                    <div
+                      className={`np-timer-fill ${isUrgent ? "np-timer-fill--urgent" : "np-timer-fill--normal"}`}
+                      style={{ transform: `scaleX(${timerFraction})` }}
+                    />
+                  </div>
+                  <span className={`np-timer-text ${isUrgent ? "np-timer-text--urgent" : "np-timer-text--normal"}`}>
+                    {roleTimer}s
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <button className="np-info-btn np-info-btn--inline" onClick={() => setShowPhaseInfo(true)} aria-label="Phase info">
               !
             </button>
           </div>
 
-          {/* Timer bar — only when it's your turn */}
-          {isMyTurn && roleTimer > 0 && (
-            <div className="np-timer">
-              <div className="np-timer-track">
-                <div className={`np-timer-fill ${isUrgent ? "np-timer-fill--urgent" : "np-timer-fill--normal"}`} style={{ transform: `scaleX(${timerFraction})` }} />
-              </div>
-              <span className={`np-timer-text ${isUrgent ? "np-timer-text--urgent" : "np-timer-text--normal"}`}>{roleTimer}s</span>
+          {roleQueue.length > 0 && (
+            <div className="np-queue-strip" aria-label="Night role order">
+              {roleQueue.map((item, idx) => {
+                const isDone = activeRoleIndex > idx;
+                const isCurrent = activeRoleIndex === idx;
+                const isMine = item.roleName.toLowerCase() === myRole.toLowerCase();
+                return (
+                  <div
+                    key={item.roleName}
+                    className={`np-queue-chip${isCurrent ? " np-queue-chip--active" : ""}${isDone ? " np-queue-chip--done" : ""}${isMine ? " np-queue-chip--mine" : ""}`}
+                  >
+                    <span className="np-queue-chip-name">{item.roleName}</span>
+                    {isDone && <span className="np-queue-chip-mark">✓</span>}
+                    {isCurrent && roleTimer > 0 && <span className="np-queue-chip-time">{roleTimer}s</span>}
+                    {isMine && !isCurrent && !isDone && <span className="np-queue-chip-dot" />}
+                  </div>
+                );
+              })}
             </div>
           )}
 
-          {/* Content */}
-          <div className="np-content">
-            {showActionComponent ? (
-              <div className="np-content-inner">
-                <div className="np-action-enter">{renderActionComponent()}</div>
-                {roleQueue.length > 0 && (
-                  <div className="np-progress-below">
-                    <NightRoleProgress roleQueue={roleQueue} activeRole={activeRole} timer={queueTimer} myRole={myRole} />
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="np-waiting-layout">
-                {showGenericResult && (
-                  <div className="np-result-section">
-                    <ActionComplete result={actionResult} />
-                  </div>
-                )}
-                {roleQueue.length > 0 && <NightRoleProgress roleQueue={roleQueue} activeRole={activeRole} timer={queueTimer} myRole={myRole} />}
-              </div>
-            )}
+          <div className={`np-objective-pill${isMyTurn && canMove ? " np-objective-pill--active" : ""}`}>
+            {objectiveText}
           </div>
-        </>
+
+          {resultBanner && (
+            <div className="np-result-pill">
+              <span className="np-result-pill-title">{resultBanner.title}</span>
+              <span className="np-result-pill-detail">{resultBanner.detail}</span>
+            </div>
+          )}
+        </div>
       )}
 
-      {/* ===== PHASE INFO MODAL ===== */}
       {showPhaseInfo && (
         <div className="np-phase-overlay" onClick={() => setShowPhaseInfo(false)}>
           <div className="np-phase-modal" onClick={(e) => e.stopPropagation()}>
@@ -285,40 +249,26 @@ function NightPhase() {
               </button>
             </div>
             <div className="np-phase-body">
-              <p className="np-phase-flavor">The village sleeps. Roles wake one by one to perform their secret actions.</p>
+              <p className="np-phase-flavor">The village sleeps. When your role wakes, move through the dark clearing to perform your secret action.</p>
 
               <div className="np-phase-item">
                 <div>
-                  <span className="np-phase-item-title">YOUR ACTION</span>
-                  <p className="np-phase-item-desc">When it's your turn, perform your role's unique ability. Each role has a limited time window to act before the game auto-performs for you.</p>
+                  <span className="np-phase-item-title">MOVE IN SECRET</span>
+                  <p className="np-phase-item-desc">Walk with WASD, tap-to-walk, or the mobile thumbstick. Other players cannot see you moving at night.</p>
                 </div>
               </div>
 
               <div className="np-phase-item">
                 <div>
-                  <span className="np-phase-item-title">PLAYER CIRCLE</span>
-                  <p className="np-phase-item-desc">All other players' cards are spread around you face-down. Tap on them to interact based on your role's ability.</p>
-                </div>
-              </div>
-
-              <div className="np-phase-item">
-                <div>
-                  <span className="np-phase-item-title">ACTIVE ROLE TRACKER</span>
-                  <p className="np-phase-item-desc">The face-up card at the bottom shows which role is currently acting. Roles are called in a fixed order from Werewolf to Joker.</p>
-                </div>
-              </div>
-
-              <div className="np-phase-item">
-                <div>
-                  <span className="np-phase-item-title">ROLE DETAILS</span>
-                  <p className="np-phase-item-desc">Tap the face-up active role card to open a detail view and check what that role's ability does.</p>
+                  <span className="np-phase-item-title">INTERACT</span>
+                  <p className="np-phase-item-desc">Approach a glowing landmark, the center card table, or a sleeping villager, then tap the Action button (or press E).</p>
                 </div>
               </div>
 
               <div className="np-phase-item">
                 <div>
                   <span className="np-phase-item-title">TIMER</span>
-                  <p className="np-phase-item-desc">When it's your turn a timer bar appears at the top. If time runs out, the game picks a random valid action for you.</p>
+                  <p className="np-phase-item-desc">If time runs out before you act, the game picks a valid action for you automatically.</p>
                 </div>
               </div>
             </div>
@@ -331,7 +281,6 @@ function NightPhase() {
         </div>
       )}
 
-      {/* Leave button */}
       <button
         className="rr-leave-btn"
         onClick={() => {

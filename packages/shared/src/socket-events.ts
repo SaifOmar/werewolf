@@ -21,6 +21,9 @@ export const SOCKET_EVENTS = {
     VOICE_OFFER: "voiceOffer",
     VOICE_ANSWER: "voiceAnswer",
     VOICE_ICE: "voiceIce",
+    VILLAGE_MOVE: "villageMove",
+    VILLAGE_EMOTE: "villageEmote",
+    VILLAGE_SYNC_REQUEST: "villageSyncRequest",
   },
   SERVER: {
     UPDATE_GAME_SNAPSHOT: "updateGameSnapShot",
@@ -34,5 +37,8 @@ export const SOCKET_EVENTS = {
     VOICE_ICE: "voiceIce",
     VOICE_LEAVE: "voiceLeave",
     VOICE_EXISTING_PEERS: "voiceExistingPeers",
+    VILLAGE_STATE: "villageState",
+    VILLAGE_PLAYER_MOVE: "villagePlayerMove",
+    VILLAGE_EMOTE: "villageEmote",
   },
 } as const;

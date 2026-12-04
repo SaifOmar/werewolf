@@ -5,6 +5,7 @@ import { SocketContext } from "./shared";
 import { registerGameHandlers } from "./gameHandlers";
 import { registerPlayerHandlers } from "./playerHandlers";
 import { registerConnectionHandler } from "./connectionHandler";
+import { registerVillageHandlers } from "./villageHandlers";
 
 export function initializeSocketHandlers(io: Server<ClientToServerEvents, ServerToClientEvents>, manager: Manager): void {
   io.on("connection", (socket: Socket<ClientToServerEvents, ServerToClientEvents>) => {
@@ -32,6 +33,7 @@ export function initializeSocketHandlers(io: Server<ClientToServerEvents, Server
     // Register all handler groups
     registerGameHandlers(ctx);
     registerPlayerHandlers(ctx);
+    registerVillageHandlers(ctx);
     // Disabled until LiveKit SFU voice (SAI-36)
     registerConnectionHandler(ctx);
   });
