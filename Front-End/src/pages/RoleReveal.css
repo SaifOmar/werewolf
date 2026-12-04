@@ -245,8 +245,6 @@
   cursor: pointer;
   position: relative;
   margin-top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
   overflow: hidden;
   box-shadow:
     0 2px 0 rgba(80, 70, 55, 0.25),
