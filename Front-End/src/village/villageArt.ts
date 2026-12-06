@@ -40,8 +40,9 @@ export const createVillageEnvironment = (): LayeredVillageEnvironmentHandle => {
     const dayT = Math.max(0, mood);
     const nightT = Math.max(0, -mood);
 
-    // Gentle arcane compass pulse
-    ground.runeGlow.alpha = lerp(0.24 + 0.14 * Math.sin(elapsedSec * 1.7), 0.08, Math.max(dayT, nightT));
+    // Gentle arcane compass pulse + moonlit puddle ripples
+    ground.runeGlow.alpha = lerp(0.2 + 0.12 * Math.sin(elapsedSec * 1.7), 0.06, Math.max(dayT, nightT));
+    ground.update(elapsedSec);
 
     // Update animated props (campfire flames, embers, card candle, tree sway, omen flame)
     for (const prop of world.props) {

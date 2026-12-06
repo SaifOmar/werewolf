@@ -13,82 +13,67 @@ import {
 
 interface CloakPalette {
   main: number;
-  accent: number;
-  trim: number;
+  rim: string;
 }
 
-// Cohesive, moody, desaturated dark-medieval cloak palettes (zero toy/neon colors!)
+// Curated Turn-2 muted-yet-distinct dark-horror cloak palettes (clearly distinguishable in multiplayer!)
 const PALETTES: readonly CloakPalette[] = [
-  { main: 0x5e242a, accent: 0xb58e4c, trim: 0x854249 }, // Dried Blood
-  { main: 0x293d34, accent: 0xa88a50, trim: 0x456355 }, // Charred Pine
-  { main: 0x333f52, accent: 0x9aa7ba, trim: 0x52637d }, // Storm Slate
-  { main: 0x453047, accent: 0xb08f56, trim: 0x694d6b }, // Ash Plum
-  { main: 0x664d2e, accent: 0xc4a46a, trim: 0x8f7149 }, // Weathered Ochre
-  { main: 0x284044, accent: 0xa8925a, trim: 0x436368 }, // Iron Teal
-  { main: 0x4f2634, accent: 0xb59158, trim: 0x754253 }, // Smoked Wine
-  { main: 0x3a3e4d, accent: 0xaa925e, trim: 0x5a6073 }, // Ash Cobalt
-  { main: 0x5c3629, accent: 0xb8965c, trim: 0x825544 }, // Dried Rust
-  { main: 0x3d4633, accent: 0xb0965c, trim: 0x5d694f }, // Dead Olive
-  { main: 0x2e3147, accent: 0x9fa3bf, trim: 0x4c5170 }, // Midnight Indigo
-  { main: 0x4d3c2f, accent: 0xb59660, trim: 0x705a49 }, // Dark Umber
+  { main: 0x8a7038, rim: "#c4b078" }, // Mustard Ochre (Saif)
+  { main: 0x45664c, rim: "#8eb59a" }, // Moss Green (Nour)
+  { main: 0x525b66, rim: "#96adc4" }, // Ash Slate (Kareem)
+  { main: 0x6e3539, rim: "#b57a7e" }, // Oxblood Red (Omar)
+  { main: 0x785334, rim: "#bd9673" }, // Burnt Amber (Ziad)
+  { main: 0x3a6166, rim: "#84b0b8" }, // Deep Teal (Mona)
+  { main: 0x66495f, rim: "#ab8ca6" }, // Dusty Plum (Lina)
+  { main: 0x3d4d6e, rim: "#8ba4cc" }, // Storm Indigo
+  { main: 0x5a613c, rim: "#9fa87b" }, // Withered Olive
+  { main: 0x784632, rim: "#bd8870" }, // Rust Iron
+  { main: 0x484754, rim: "#8f92ab" }, // Charcoal Slate
+  { main: 0x736c60, rim: "#b5b0a4" }, // Weathered Bone
 ];
 
-type HatKind = "deephood" | "witchbrim" | "inquisitor" | "wolfpelt" | "highcollar" | "tattered" | "maskcowl" | "shroud";
-const HAT_KINDS: readonly HatKind[] = [
-  "deephood",
-  "witchbrim",
-  "inquisitor",
-  "wolfpelt",
-  "highcollar",
-  "tattered",
-  "maskcowl",
-  "shroud",
-];
+type HoodKind = "floppy" | "witchtip" | "widebrim" | "tattered";
+const HOOD_KINDS: readonly HoodKind[] = ["floppy", "floppy", "witchtip", "widebrim", "tattered", "floppy"];
 
 const UI_FONT = "Lexend, -apple-system, BlinkMacSystemFont, sans-serif";
 const DISPLAY_FONT = "Alyamama, Cinzel, Georgia, serif";
-const ANTIQUE_GOLD = 0xc49c54;
-const HAUNTED_SAGE = 0x4f946d;
-const DRIED_CRIMSON = 0xa83842;
-const BONE_TEXT = 0xe6dac4;
+const ANTIQUE_GOLD = 0xc9a356;
+const HAUNTED_SAGE = 0x5d9c76;
+const DRIED_CRIMSON = 0xa83b45;
+const BONE_TEXT = 0xe8dfd0;
 
-const cloakTextureCache = new Map<string, Texture>();
-const headTextureCache = new Map<string, Texture>();
+const cloakTextureCache = new Map<number, Texture>();
+const hoodTextureCache = new Map<string, Texture>();
 
-/** Guarded, hunched gothic cloak torso with crossed/clutched arms & tattered hem */
-const getCloakTexture = (palette: CloakPalette, variant: HatKind): Texture => {
-  const key = `${palette.main}-${variant}`;
-  const cached = cloakTextureCache.get(key);
+/** Piece 2 + 3: Simple sweeping A-line bell cloak + chunky hunched shoulder mantle (zero complex arms!) */
+const getCloakTexture = (palette: CloakPalette): Texture => {
+  const cached = cloakTextureCache.get(palette.main);
   if (cached) return cached;
 
-  const tex = bakeCanvasTexture(60, 62, 2, (ctx) => {
-    const cx = 30;
-    const bottomY = 54;
+  const tex = bakeCanvasTexture(68, 66, 2, (ctx) => {
+    const cx = 34;
+    const bottomY = 56;
     const base = hexToCss(palette.main);
-    const dark = hexToCss(shadeHex(palette.main, 0.56));
+    const dark = hexToCss(shadeHex(palette.main, 0.58));
     const deep = hexToCss(shadeHex(palette.main, 0.36));
-    const light = hexToCss(shadeHex(palette.main, 1.24));
-    const trim = hexToCss(palette.trim);
-    const accent = hexToCss(palette.accent);
+    const light = hexToCss(shadeHex(palette.main, 1.2));
 
-    // Taller, hunched, guarded cloak silhouette leaning subtly forward (+x)
+    // Sweeping flared bell cloak body (clean 2D cut-out silhouette!)
     const bodyPath = () => {
       ctx.beginPath();
-      ctx.moveTo(cx - 16, bottomY);
-      ctx.bezierCurveTo(cx - 19, bottomY - 18, cx - 17, bottomY - 34, cx - 10, bottomY - 40);
-      ctx.lineTo(cx + 11, bottomY - 39);
-      ctx.bezierCurveTo(cx + 17, bottomY - 33, cx + 19, bottomY - 16, cx + 16, bottomY);
-      // Slight tattered gothic hem notches
-      ctx.lineTo(cx + 9, bottomY + 3);
-      ctx.lineTo(cx + 4, bottomY - 1);
-      ctx.lineTo(cx - 2, bottomY + 3.5);
-      ctx.lineTo(cx - 9, bottomY);
-      ctx.lineTo(cx - 16, bottomY);
+      ctx.moveTo(cx - 20, bottomY);
+      ctx.bezierCurveTo(cx - 21, bottomY - 17, cx - 16, bottomY - 34, cx - 9, bottomY - 40);
+      ctx.lineTo(cx + 10, bottomY - 40);
+      ctx.bezierCurveTo(cx + 16, bottomY - 34, cx + 21, bottomY - 16, cx + 19, bottomY);
+      ctx.quadraticCurveTo(cx + 9, bottomY + 4, cx + 2, bottomY + 1);
+      ctx.lineTo(cx, bottomY - 7); // classic parted cloak slit in front!
+      ctx.lineTo(cx - 3, bottomY + 2);
+      ctx.quadraticCurveTo(cx - 12, bottomY + 5, cx - 20, bottomY);
       ctx.closePath();
     };
 
     bodyPath();
-    const grad = ctx.createLinearGradient(cx - 17, bottomY - 40, cx + 17, bottomY + 2);
+    const grad = ctx.createLinearGradient(cx - 20, bottomY - 40, cx + 20, bottomY + 4);
     grad.addColorStop(0, light);
     grad.addColorStop(0.45, base);
     grad.addColorStop(1, dark);
@@ -99,254 +84,190 @@ const getCloakTexture = (palette: CloakPalette, variant: HatKind): Texture => {
     bodyPath();
     ctx.clip();
 
-    // Heavy vertical cloak shadows
-    ctx.fillStyle = "rgba(8, 6, 12, 0.38)";
+    // Inner dark shadow inside parted cloak front
+    ctx.fillStyle = deep;
     ctx.beginPath();
-    ctx.moveTo(cx - 6, bottomY - 40);
-    ctx.quadraticCurveTo(cx - 14, bottomY - 18, cx - 18, bottomY + 6);
-    ctx.lineTo(cx - 4, bottomY + 6);
-    ctx.quadraticCurveTo(cx - 6, bottomY - 18, cx - 1, bottomY - 40);
+    ctx.moveTo(cx - 2, bottomY - 26);
+    ctx.lineTo(cx + 4, bottomY + 4);
+    ctx.lineTo(cx - 5, bottomY + 4);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle weathered hem border
-    ctx.strokeStyle = trim;
-    ctx.lineWidth = 1.8;
+    // Clean vertical draped fold shadow on back/left side
+    ctx.fillStyle = "rgba(10, 11, 18, 0.28)";
     ctx.beginPath();
-    ctx.moveTo(cx - 17, bottomY - 4);
-    ctx.quadraticCurveTo(cx, bottomY + 1, cx + 17, bottomY - 4);
-    ctx.stroke();
-
-    // Hunched raised shoulder mantle / capelet drawn tightly around torso
-    ctx.fillStyle = hexToCss(shadeHex(palette.main, 0.82));
-    ctx.beginPath();
-    ctx.moveTo(cx - 17, bottomY - 22);
-    ctx.quadraticCurveTo(cx - 2, bottomY - 14, cx + 16, bottomY - 23);
-    ctx.lineTo(cx + 13, bottomY - 40);
-    ctx.lineTo(cx - 12, bottomY - 41);
+    ctx.moveTo(cx - 7, bottomY - 40);
+    ctx.quadraticCurveTo(cx - 15, bottomY - 18, cx - 20, bottomY + 4);
+    ctx.lineTo(cx - 8, bottomY + 4);
+    ctx.quadraticCurveTo(cx - 9, bottomY - 18, cx - 3, bottomY - 40);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+
+    // Subtle cool moonlight rim along left outer cloak slope
+    ctx.strokeStyle = palette.rim;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 19, bottomY - 1);
+    ctx.bezierCurveTo(cx - 19, bottomY - 16, cx - 15, bottomY - 32, cx - 9, bottomY - 39);
     ctx.stroke();
 
-    // Suspicious folded/clutched sleeve across chest (guarded posture!)
-    ctx.fillStyle = dark;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.9;
-    ctx.beginPath();
-    ctx.moveTo(cx - 13, bottomY - 28);
-    ctx.quadraticCurveTo(cx - 2, bottomY - 22, cx + 9, bottomY - 26);
-    ctx.quadraticCurveTo(cx + 10, bottomY - 18, cx - 2, bottomY - 16);
-    ctx.quadraticCurveTo(cx - 13, bottomY - 18, cx - 15, bottomY - 24);
-    ctx.closePath();
+    // Chunky hunched shoulder mantle / capelet draping over chest
+    const mantlePath = () => {
+      ctx.beginPath();
+      ctx.moveTo(cx - 17, bottomY - 23);
+      ctx.quadraticCurveTo(cx - 1, bottomY - 15, cx + 17, bottomY - 24);
+      ctx.bezierCurveTo(cx + 16, bottomY - 33, cx + 12, bottomY - 40, cx + 8, bottomY - 42);
+      ctx.lineTo(cx - 9, bottomY - 42);
+      ctx.bezierCurveTo(cx - 14, bottomY - 39, cx - 17, bottomY - 32, cx - 17, bottomY - 23);
+      ctx.closePath();
+    };
+    mantlePath();
+    ctx.fillStyle = hexToCss(shadeHex(palette.main, 0.9));
     ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    // Gloved hand gripping the opposite cloak fold tightly
-    ctx.fillStyle = "#1b161c";
+    // Small tarnished bronze cloak clasp
+    ctx.fillStyle = "#c9a356";
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.ellipse(cx + 7, bottomY - 22, 3.6, 2.8, -0.2, 0, Math.PI * 2);
+    ctx.arc(cx + 2, bottomY - 33, 2.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    // High wrapped cowl / collar pulled up over chin (suspicious!)
-    ctx.fillStyle = variant === "maskcowl" ? deep : hexToCss(shadeHex(palette.main, 0.72));
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.9;
-    ctx.beginPath();
-    ctx.roundRect(cx - 11, bottomY - 41, 23, 10, 4);
-    ctx.fill();
-    ctx.stroke();
-
-    // Tarnished clasp pin
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.arc(cx + 1, bottomY - 31, 2.4, 0, Math.PI * 2);
-    ctx.fill();
 
     ctx.restore();
 
-    // Crisp gothic ink outline
+    // Bold crisp ink outline
     bodyPath();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.6;
     ctx.stroke();
   });
 
-  cloakTextureCache.set(key, tex);
+  cloakTextureCache.set(palette.main, tex);
   return tex;
 };
 
-/** Low-pulled ominous hood & grounded gothic headgear (deep face shadow, NO goofy cute eyes!) */
-const getHeadTexture = (palette: CloakPalette, hat: HatKind): Texture => {
-  const key = `${palette.main}-${hat}`;
-  const cached = headTextureCache.get(key);
+/** Piece 1: Oversized slightly crooked/floppy hood with eerie pitch-black void face (NO glowing eyes!) */
+const getHoodTexture = (palette: CloakPalette, kind: HoodKind): Texture => {
+  const key = `${palette.main}-${kind}`;
+  const cached = hoodTextureCache.get(key);
   if (cached) return cached;
 
-  const tex = bakeCanvasTexture(70, 70, 2, (ctx) => {
-    const cx = 35;
-    const cy = 44;
+  const tex = bakeCanvasTexture(78, 76, 2, (ctx) => {
+    const cx = 39;
+    const cy = 48;
     const base = hexToCss(palette.main);
     const dark = hexToCss(shadeHex(palette.main, 0.56));
-    const light = hexToCss(shadeHex(palette.main, 1.2));
-    const accent = hexToCss(palette.accent);
+    const light = hexToCss(shadeHex(palette.main, 1.22));
 
-    // Drooping pointed hood tail behind head
-    if (hat === "deephood" || hat === "tattered" || hat === "shroud" || hat === "highcollar" || hat === "maskcowl") {
+    // Oversized crooked/pointed hood outer shape (~40% of character height!)
+    const hoodPath = () => {
+      ctx.beginPath();
+      if (kind === "witchtip") {
+        // Tall dramatic crooked witch-tip hood (like Kareem in Turn 2!)
+        ctx.moveTo(cx - 16, cy + 7);
+        ctx.bezierCurveTo(cx - 19, cy - 8, cx - 13, cy - 22, cx - 4, cy - 30);
+        ctx.quadraticCurveTo(cx + 4, cy - 38, cx + 11, cy - 31);
+        ctx.quadraticCurveTo(cx + 4, cy - 22, cx + 12, cy - 13);
+        ctx.bezierCurveTo(cx + 18, cy - 6, cx + 17, cy + 4, cx + 13, cy + 9);
+        ctx.quadraticCurveTo(cx, cy + 14, cx - 16, cy + 7);
+      } else {
+        // Classic oversized drooping crooked medieval hood (Saif / Nour / Omar / Ziad / Lina!)
+        ctx.moveTo(cx - 16, cy + 7);
+        ctx.bezierCurveTo(cx - 21, cy - 7, cx - 14, cy - 21, cx - 4, cy - 24);
+        ctx.quadraticCurveTo(cx - 13, cy - 27, cx - 16, cy - 20); // floppy tail peek
+        ctx.moveTo(cx - 16, cy + 7);
+        ctx.bezierCurveTo(cx - 20, cy - 8, cx - 12, cy - 22, cx + 2, cy - 21);
+        ctx.bezierCurveTo(cx + 15, cy - 19, cx + 18, cy - 5, cx + 14, cy + 8);
+        ctx.quadraticCurveTo(cx, cy + 14, cx - 16, cy + 7);
+      }
+      ctx.closePath();
+    };
+
+    // Drooping pointed tail behind hood for floppy/tattered styles
+    if (kind === "floppy" || kind === "tattered") {
       ctx.fillStyle = dark;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.3;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(cx - 10, cy - 11);
-      ctx.quadraticCurveTo(cx - 21, cy - 16, cx - 17, cy - 26);
-      ctx.quadraticCurveTo(cx - 4, cy - 25, cx + 6, cy - 14);
+      ctx.moveTo(cx - 11, cy - 14);
+      ctx.quadraticCurveTo(cx - 22, cy - 20, cx - 16, cy - 28);
+      ctx.quadraticCurveTo(cx - 4, cy - 27, cx + 4, cy - 17);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
 
-    // Hooded head silhouette (slightly sharper/narrower, leaning forward)
-    const headGrad = ctx.createRadialGradient(cx - 5, cy - 8, 2, cx, cy, 17);
-    headGrad.addColorStop(0, light);
-    headGrad.addColorStop(0.55, base);
-    headGrad.addColorStop(1, dark);
-    ctx.fillStyle = headGrad;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5;
+    hoodPath();
+    const grad = ctx.createLinearGradient(cx - 18, cy - 26, cx + 16, cy + 10);
+    grad.addColorStop(0, light);
+    grad.addColorStop(0.5, base);
+    grad.addColorStop(1, dark);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Cool silver-blue moonlight rim along upper-left curve of the hood!
+    ctx.save();
+    hoodPath();
+    ctx.clip();
+    ctx.strokeStyle = palette.rim;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(cx - 14, cy + 5);
-    ctx.bezierCurveTo(cx - 16, cy - 10, cx - 8, cy - 17, cx + 1, cy - 16);
-    ctx.bezierCurveTo(cx + 12, cy - 15, cx + 16, cy - 5, cx + 14, cy + 6);
-    ctx.quadraticCurveTo(cx + 2, cy + 12, cx - 14, cy + 5);
+    ctx.moveTo(cx - 15, cy + 2);
+    ctx.bezierCurveTo(cx - 17, cy - 10, cx - 10, cy - 20, cx + 2, cy - 20);
+    ctx.stroke();
+    ctx.restore();
+
+    hoodPath();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.7;
+    ctx.stroke();
+
+    // Deep pitch-black hollow void face (ZERO glowing cartoon eyes — ominous & dark-comedy!)
+    ctx.fillStyle = "#08090e";
+    ctx.strokeStyle = hexToCss(shadeHex(palette.main, 0.4));
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx + 1, cy - 11);
+    ctx.bezierCurveTo(cx + 11, cy - 11, cx + 14, cy - 2, cx + 11, cy + 6);
+    ctx.bezierCurveTo(cx + 6, cy + 11, cx - 4, cy + 8, cx - 5, cy + 1);
+    ctx.bezierCurveTo(cx - 6, cy - 6, cx - 3, cy - 11, cx + 1, cy - 11);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Deep pitch-black shadowed face hollow beneath low pulled hood
-    ctx.fillStyle = "#08060c";
-    ctx.beginPath();
-    ctx.ellipse(cx + 3, cy + 1.5, 9.2, 8.2, 0.08, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pulled-down heavy brow overhang of the hood (obscures upper face -> instant suspicion!)
-    ctx.fillStyle = dark;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(cx - 8, cy - 3);
-    ctx.quadraticCurveTo(cx + 4, cy - 6.5, cx + 14, cy - 1.5);
-    ctx.quadraticCurveTo(cx + 4, cy - 1, cx - 8, cy - 3);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Subtle lower mask/collar cloth covering chin on maskcowl/highcollar
-    if (hat === "maskcowl" || hat === "highcollar") {
-      ctx.fillStyle = hexToCss(shadeHex(palette.main, 0.65));
+    // Optional crooked wide-brimmed hat sitting over the hood (like Mona in Turn 2!)
+    if (kind === "widebrim") {
+      ctx.fillStyle = hexToCss(shadeHex(palette.main, 0.85));
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 2.5;
+      // Wide crooked brim
       ctx.beginPath();
-      ctx.moveTo(cx - 7, cy + 5);
-      ctx.quadraticCurveTo(cx + 4, cy + 2, cx + 13, cy + 5);
-      ctx.lineTo(cx + 11, cy + 10);
-      ctx.quadraticCurveTo(cx + 2, cy + 11, cx - 7, cy + 9);
+      ctx.ellipse(cx + 1, cy - 14, 24, 6.2, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Pointed crooked hat crown
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy - 14);
+      ctx.quadraticCurveTo(cx - 8, cy - 28, cx + 6, cy - 33);
+      ctx.quadraticCurveTo(cx + 6, cy - 22, cx + 12, cy - 14);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-    }
-
-    // === GROUNDED GOTHIC HEADGEAR ===
-    switch (hat) {
-      case "witchbrim": {
-        // Crooked dark weathered brim hat
-        ctx.fillStyle = "#1d1a24";
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.3;
-        ctx.beginPath();
-        ctx.ellipse(cx + 1, cy - 10, 22, 5.5, 0.06, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(cx - 12, cy - 10);
-        ctx.quadraticCurveTo(cx - 9, cy - 26, cx + 4, cy - 34);
-        ctx.quadraticCurveTo(cx + 5, cy - 21, cx + 12, cy - 10);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(cx - 10, cy - 12);
-        ctx.quadraticCurveTo(cx, cy - 9.5, cx + 10, cy - 12);
-        ctx.stroke();
-        break;
-      }
-
-      case "inquisitor": {
-        // Low-pulled stern wide-brim witch-hunter hat (super suspicious!)
-        ctx.fillStyle = "#221e24";
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.3;
-        ctx.beginPath();
-        ctx.ellipse(cx + 1, cy - 9, 22, 5.2, 0.05, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(cx - 11, cy - 9);
-        ctx.lineTo(cx - 9, cy - 24);
-        ctx.lineTo(cx + 10, cy - 24);
-        ctx.lineTo(cx + 12, cy - 9);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = accent;
-        ctx.fillRect(cx - 10, cy - 14, 20, 3);
-        ctx.fillStyle = "#141016";
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 1.3;
-        ctx.strokeRect(cx + 1, cy - 14.5, 5, 4);
-        break;
-      }
-
-      case "wolfpelt": {
-        // Dark tattered wolf-pelt hood cowl with subtle pointed ear silhouettes
-        for (const [ex, dir] of [
-          [-8, -1],
-          [8, 1],
-        ] as const) {
-          ctx.fillStyle = "#262229";
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(cx + ex - 4 * dir, cy - 11);
-          ctx.lineTo(cx + ex + 2 * dir, cy - 24);
-          ctx.lineTo(cx + ex + 6 * dir, cy - 10);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        }
-        break;
-      }
-
-      case "deephood":
-      case "tattered":
-      case "shroud":
-      case "highcollar":
-      case "maskcowl":
-        // Subtle moonlit crease on crown of hood
-        ctx.strokeStyle = "rgba(210, 200, 185, 0.14)";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(cx - 1, cy - 3, 12, Math.PI * 1.15, Math.PI * 1.68);
-        ctx.stroke();
-        break;
+      // Moonlit hat top edge
+      ctx.strokeStyle = palette.rim;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy - 16);
+      ctx.quadraticCurveTo(cx - 6, cy - 26, cx + 4, cy - 31);
+      ctx.stroke();
     }
   });
 
-  headTextureCache.set(key, tex);
+  hoodTextureCache.set(key, tex);
   return tex;
 };
 
@@ -365,18 +286,18 @@ const drawEmoteIcon = (emote: VillageEmote): Graphics => {
   const g = new Graphics();
   switch (emote) {
     case "wave": {
-      g.roundRect(-6.5, -1, 13, 9.5, 3.5).fill({ color: 0xd9cbb0 }).stroke({ width: 1.4, color: INK_HEX });
+      g.roundRect(-6.5, -1, 13, 9.5, 3.5).fill({ color: 0xded3be }).stroke({ width: 1.4, color: INK_HEX });
       [-5, -1.6, 1.6, 5].forEach((fx, i) => {
         g.roundRect(fx - 1.5, -10.5 + Math.abs(i - 1.5) * 1.6, 3, 10.5, 1.5)
-          .fill({ color: 0xd9cbb0 })
+          .fill({ color: 0xded3be })
           .stroke({ width: 1.1, color: INK_HEX });
       });
-      g.roundRect(-11, 1, 5.5, 3.4, 1.7).fill({ color: 0xd9cbb0 }).stroke({ width: 1.1, color: INK_HEX });
+      g.roundRect(-11, 1, 5.5, 3.4, 1.7).fill({ color: 0xded3be }).stroke({ width: 1.1, color: INK_HEX });
       break;
     }
     case "sus": {
-      g.ellipse(-5.5, 0, 5.6, 3.2).fill({ color: 0xe6dac4 }).stroke({ width: 1.3, color: INK_HEX });
-      g.ellipse(5.5, 0, 5.6, 3.2).fill({ color: 0xe6dac4 }).stroke({ width: 1.3, color: INK_HEX });
+      g.ellipse(-5.5, 0, 5.6, 3.2).fill({ color: BONE_TEXT }).stroke({ width: 1.3, color: INK_HEX });
+      g.ellipse(5.5, 0, 5.6, 3.2).fill({ color: BONE_TEXT }).stroke({ width: 1.3, color: INK_HEX });
       g.circle(-3.8, 0, 1.8).fill({ color: INK_HEX });
       g.circle(7.2, 0, 1.8).fill({ color: INK_HEX });
       g.poly([-11, -6.5, 0, -3.2, 0, -1.5, -11, -4.8]).fill({ color: DRIED_CRIMSON });
@@ -385,7 +306,7 @@ const drawEmoteIcon = (emote: VillageEmote): Graphics => {
     }
     case "howl": {
       g.circle(0, 0, 9).fill({ color: ANTIQUE_GOLD }).stroke({ width: 1.4, color: INK_HEX });
-      g.circle(4.8, -2.4, 7.4).fill({ color: 0x121017 });
+      g.circle(4.8, -2.4, 7.4).fill({ color: 0x12141c });
       g.circle(8.5, -8, 1.3).fill({ color: BONE_TEXT });
       g.circle(-7.5, -7.5, 1.1).fill({ color: BONE_TEXT });
       break;
@@ -402,9 +323,9 @@ const drawEmoteIcon = (emote: VillageEmote): Graphics => {
       break;
     }
     case "sweat": {
-      g.poly([0, -11, 8, 2, -8, 2]).fill({ color: 0x5c8ab0 }).stroke({ width: 1.3, color: INK_HEX });
-      g.circle(0, 3, 8).fill({ color: 0x5c8ab0 });
-      g.ellipse(-2.8, 1, 2, 3.2).fill({ color: 0xcfe4f5, alpha: 0.55 });
+      g.poly([0, -11, 8, 2, -8, 2]).fill({ color: 0x679bc4 }).stroke({ width: 1.3, color: INK_HEX });
+      g.circle(0, 3, 8).fill({ color: 0x679bc4 });
+      g.ellipse(-2.8, 1, 2, 3.2).fill({ color: 0xd6e8f7, alpha: 0.55 });
       break;
     }
   }
@@ -415,11 +336,11 @@ const buildEmoteBadge = (emote: VillageEmote): Container => {
   const badge = new Container();
   const frame = new Graphics()
     .roundRect(-28, -52, 56, 48, 11)
-    .fill({ color: 0x110f16, alpha: 0.95 })
+    .fill({ color: 0x11131b, alpha: 0.95 })
     .roundRect(-28, -52, 56, 48, 11)
     .stroke({ width: 1.8, color: ANTIQUE_GOLD, alpha: 0.85 })
     .poly([-5.5, -4.5, 5.5, -4.5, 0, 4])
-    .fill({ color: 0x110f16, alpha: 0.95 })
+    .fill({ color: 0x11131b, alpha: 0.95 })
     .moveTo(-5.5, -4)
     .lineTo(0, 4)
     .lineTo(5.5, -4)
@@ -454,129 +375,124 @@ interface DustPuff {
 }
 
 const EMOTE_DURATION = 2.8;
-const EMOTE_BASE_Y = -80;
+const EMOTE_BASE_Y = -82;
 
 const truncateName = (name: string): string => (name.length > 13 ? `${name.slice(0, 12)}…` : name);
 
 export const createRiggedAvatar = (playerId: string, name: string): VillageAvatarHandle => {
   const h = hashString(playerId);
   const palette = PALETTES[h % PALETTES.length] ?? PALETTES[0];
-  const hat = HAT_KINDS[(h >>> 4) % HAT_KINDS.length] ?? "deephood";
+  const hoodKind = HOOD_KINDS[(h >>> 4) % HOOD_KINDS.length] ?? "floppy";
+  const carriesLantern = (h % 3) === 0; // Only some villagers carry a dim low lantern (natural variety like Turn 2!)
 
   const root = new Container();
 
-  // 1. Long dramatic ground shadow (plus directional cast shadow rotated away from campfire in update!)
+  // 1. Directional long firelight shadow stretching outward from central bonfire!
   const castShadow = new Graphics()
-    .ellipse(18, 0, 26, 7.5)
-    .fill({ color: 0x050408, alpha: 0.44 });
+    .ellipse(19, 0, 26, 7.5)
+    .fill({ color: 0x07090f, alpha: 0.44 });
   const baseShadow = new Graphics()
-    .ellipse(0, 1, 17, 6.5)
-    .fill({ color: 0x050408, alpha: 0.56 });
+    .ellipse(0, 2, 18, 7)
+    .fill({ color: 0x07090f, alpha: 0.56 });
 
-  // 2. Subtle tarnished bronze Local Player compass underfoot
+  // 2. Subtle bronze local-player ground ring
   const localHalo = new Graphics()
-    .ellipse(0, 1, 22, 9)
+    .ellipse(0, 2, 24, 9.5)
     .fill({ color: ANTIQUE_GOLD, alpha: 0.08 })
-    .ellipse(0, 1, 22, 9)
-    .stroke({ width: 1.6, color: ANTIQUE_GOLD, alpha: 0.65 });
+    .ellipse(0, 2, 24, 9.5)
+    .stroke({ width: 1.6, color: ANTIQUE_GOLD, alpha: 0.62 });
   localHalo.visible = false;
 
-  // 3. Subdued haunted-sage Ready Rune Ring underfoot
+  // 3. Clean muted-sage Ready ground ring (matching Turn 2!)
   const readyGroup = new Container();
   readyGroup.visible = false;
   const readyRing = new Graphics()
-    .ellipse(0, 1, 25, 10.5)
+    .ellipse(0, 2, 27, 11)
     .fill({ color: HAUNTED_SAGE, alpha: 0.1 })
-    .ellipse(0, 1, 25, 10.5)
-    .stroke({ width: 1.6, color: HAUNTED_SAGE, alpha: 0.72 });
+    .ellipse(0, 2, 27, 11)
+    .stroke({ width: 1.8, color: HAUNTED_SAGE, alpha: 0.8 });
   readyGroup.addChild(readyRing);
 
-  // 4. Subtle ash/dust footstep layer
+  // 4. Subtle dust trail layer
   const dustLayer = new Container();
   const dustPuffs: DustPuff[] = [];
 
-  // 5. Guarded, hunched gothic body rig
+  // 5. Simple 4-Piece 2D-Riggable Eerie-Goofy Character!
   const body = new Container();
 
+  // Piece 4: Two stubby dark boots
   const footLeft = new Graphics()
-    .ellipse(0, 0, 5, 2.8)
-    .fill({ color: 0x1a1416 })
-    .ellipse(0, 0, 5, 2.8)
-    .stroke({ width: 1.6, color: INK_HEX });
+    .ellipse(0, 0, 5.2, 3)
+    .fill({ color: 0x1a1921 })
+    .ellipse(0, 0, 5.2, 3)
+    .stroke({ width: 1.8, color: INK_HEX });
   const footRight = new Graphics()
-    .ellipse(0, 0, 5, 2.8)
-    .fill({ color: 0x1a1416 })
-    .ellipse(0, 0, 5, 2.8)
-    .stroke({ width: 1.6, color: INK_HEX });
-  footLeft.position.set(-5.5, -1);
-  footRight.position.set(5.5, -1);
+    .ellipse(0, 0, 5.2, 3)
+    .fill({ color: 0x1a1921 })
+    .ellipse(0, 0, 5.2, 3)
+    .stroke({ width: 1.8, color: INK_HEX });
+  footLeft.position.set(-5.8, -1);
+  footRight.position.set(5.8, -1);
 
-  const cloakSprite = new Sprite(getCloakTexture(palette, hat));
+  // Piece 2 + 3: Flared bell cloak + hunched shoulder mantle
+  const cloakSprite = new Sprite(getCloakTexture(palette));
   cloakSprite.anchor.set(0.5, 0.88);
-  cloakSprite.width = 60;
-  cloakSprite.height = 62;
+  cloakSprite.width = 68;
+  cloakSprite.height = 66;
   cloakSprite.position.set(0, -1);
 
-  // Low-hunched head & hood group
+  // Piece 1: Oversized slightly crooked pointed hood with hollow pitch-black void face
   const headGroup = new Container();
-  headGroup.position.set(1.5, -40);
+  headGroup.position.set(0, -40);
 
-  const headSprite = new Sprite(getHeadTexture(palette, hat));
+  const headSprite = new Sprite(getHoodTexture(palette, hoodKind));
   headSprite.anchor.set(0.5, 0.64);
-  headSprite.width = 70;
-  headSprite.height = 70;
+  headSprite.width = 78;
+  headSprite.height = 76;
   headGroup.addChild(headSprite);
 
-  // Very subtle narrow shadowed eye-glints hidden deep under the hood brim (NOT big bright cartoon eyes!)
-  const eyes = new Container();
-  eyes.position.set(3.2, 0.5);
-  const eyeGlint = new Graphics()
-    .ellipse(-3.2, 0, 1.5, 0.9)
-    .fill({ color: 0xd9c296, alpha: 0.55 })
-    .ellipse(3.2, 0, 1.5, 0.9)
-    .fill({ color: 0xd9c296, alpha: 0.55 });
-  eyes.addChild(eyeGlint);
-  headGroup.addChild(eyes);
-
-  // Small dim wrought-iron lantern held low and guarded near hip
+  // Small dim wrought-iron lantern held low by a tiny mitten-stub (on lantern-carrying villagers or awake at night!)
   const lanternPivot = new Container();
-  lanternPivot.position.set(14, -13);
+  lanternPivot.position.set(17, -14);
   const lanternGlow = new Graphics()
-    .circle(0, 7, 11)
-    .fill({ color: 0xd98b34, alpha: 0.18 })
-    .circle(0, 7, 5.5)
-    .fill({ color: 0xf2ba63, alpha: 0.28 });
+    .circle(0, 7, 12)
+    .fill({ color: 0xe69c40, alpha: 0.2 })
+    .circle(0, 7, 6)
+    .fill({ color: 0xf7c970, alpha: 0.3 });
   lanternGlow.blendMode = "add";
   const lanternBody = new Graphics()
+    .circle(-2, 0, 3)
+    .fill({ color: 0x1c1a22 })
+    .stroke({ width: 1.4, color: INK_HEX })
     .moveTo(0, 0)
     .lineTo(0, 3.5)
     .stroke({ width: 1.5, color: INK_HEX })
-    .roundRect(-3.2, 3.5, 6.4, 7.5, 1.5)
-    .fill({ color: 0xe6ad53 })
-    .roundRect(-3.2, 3.5, 6.4, 7.5, 1.5)
+    .roundRect(-3.4, 3.5, 6.8, 8, 1.6)
+    .fill({ color: 0xebb659 })
+    .roundRect(-3.4, 3.5, 6.8, 8, 1.6)
     .stroke({ width: 1.6, color: INK_HEX })
-    .poly([-4.2, 4, 0, 1, 4.2, 4])
-    .fill({ color: 0x262129 })
+    .poly([-4.4, 4, 0, 1, 4.4, 4])
+    .fill({ color: 0x26242e })
     .stroke({ width: 1.3, color: INK_HEX });
   lanternPivot.addChild(lanternGlow, lanternBody);
+  lanternPivot.visible = carriesLantern;
 
   body.addChild(footLeft, footRight, cloakSprite, headGroup, lanternPivot);
 
-  // 6. Tarnished antique-bronze jagged Host Crown
+  // 6. Small tarnished gold Host Crown sitting slightly askew on top of the hood (like Saif in Turn 2!)
   const crown = new Graphics()
-    .poly([-8, 0, -9.5, -10, -4, -5, 0, -13, 4, -5, 9.5, -10, 8, 0])
+    .poly([-7.5, 0, -9, -9, -3.5, -4.5, 0, -11.5, 3.5, -4.5, 9, -9, 7.5, 0])
     .fill({ color: ANTIQUE_GOLD })
-    .poly([-8, 0, -9.5, -10, -4, -5, 0, -13, 4, -5, 9.5, -10, 8, 0])
+    .poly([-7.5, 0, -9, -9, -3.5, -4.5, 0, -11.5, 3.5, -4.5, 9, -9, 7.5, 0])
     .stroke({ width: 1.8, color: INK_HEX })
-    .roundRect(-8, -2.5, 16, 3.5, 1)
-    .fill({ color: 0x8a6a32 })
-    .stroke({ width: 1.3, color: INK_HEX })
-    .circle(0, -6.5, 1.7)
-    .fill({ color: DRIED_CRIMSON });
-  crown.position.set(1, hat === "witchbrim" || hat === "inquisitor" ? -74 : -63);
+    .roundRect(-7.5, -2.2, 15, 3.2, 1)
+    .fill({ color: 0x947236 })
+    .stroke({ width: 1.2, color: INK_HEX });
+  crown.rotation = -0.09; // slightly goofy-askew charm!
+  crown.position.set(1, hoodKind === "witchtip" || hoodKind === "widebrim" ? -74 : -63);
   crown.visible = false;
 
-  // 7. Crisp dark obsidian Nameplate with muted haunted-sage checkmark
+  // 7. Crisp Dark Rounded Nameplate Pill with Muted-Sage Checkmark
   const nameplate = new Container();
   const plateBg = new Graphics();
   const nameText = new Text({
@@ -594,9 +510,9 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
   const readyDot = new Graphics();
   readyDot.visible = false;
   nameplate.addChild(plateBg, readyDot, nameText);
-  nameplate.position.set(0, 18);
+  nameplate.position.set(0, 19);
 
-  // 8. Emote Layer
+  // 8. Emote Speech Bubble Layer
   const emoteLayer = new Container();
   emoteLayer.visible = false;
   emoteLayer.position.set(0, EMOTE_BASE_Y);
@@ -604,13 +520,13 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
   // 9. Sleep indicator (for Night phase)
   const sleepText = new Text({
     text: "zZz",
-    style: { fontFamily: UI_FONT, fontSize: 10.5, fill: 0x8aa0bf, fontWeight: "700", padding: 3 },
+    style: { fontFamily: UI_FONT, fontSize: 10.5, fill: 0x90aecf, fontWeight: "700", padding: 3 },
   });
   sleepText.anchor.set(0.5);
-  sleepText.position.set(16, -50);
+  sleepText.position.set(16, -52);
   sleepText.visible = false;
 
-  // 10. Role Badge (for Results phase)
+  // 10. Role Reveal Badge (for Results phase)
   const roleBadge = new Container();
   const roleBadgeBg = new Graphics();
   const roleBadgeText = new Text({
@@ -644,9 +560,9 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
   let currentFacing: VillageFacing = "right";
   let emoteAge = EMOTE_DURATION;
   let emoteBadge: Container | null = null;
-  let glanceCooldown = 2.0 + (h % 20) * 0.25;
-  let glanceProgress = 0;
-  let glanceDir = 1;
+  let tiltCooldown = 1.8 + (h % 22) * 0.22;
+  let tiltProgress = 0;
+  let tiltDir = (h % 2 === 0 ? 1 : -1);
   let dustTimer = 0;
   let cachedName = name;
 
@@ -656,13 +572,13 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
     const padRight = 14;
     const w = Math.ceil(nameText.width) + padLeft + padRight;
     const hPx = 21;
-    const borderColor = ready ? HAUNTED_SAGE : isLocal ? ANTIQUE_GOLD : 0x45404f;
+    const borderColor = ready ? HAUNTED_SAGE : isLocal ? ANTIQUE_GOLD : 0x4c5464;
     const borderAlpha = ready ? 0.9 : isLocal ? 0.78 : 0.65;
 
     plateBg
       .clear()
       .roundRect(-w / 2, -hPx / 2, w, hPx, 10.5)
-      .fill({ color: 0x0e0d14, alpha: 0.88 })
+      .fill({ color: 0x0f121a, alpha: 0.9 })
       .roundRect(-w / 2, -hPx / 2, w, hPx, 10.5)
       .stroke({ width: 1.4, color: borderColor, alpha: borderAlpha });
 
@@ -693,7 +609,7 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
     ready = status.isReady;
     isLocal = status.isLocal;
     readyGroup.visible = status.isReady && !sleeping;
-    localHalo.visible = status.isLocal;
+    localHalo.visible = status.isLocal && !status.isReady;
     crown.visible = status.isHost;
     root.alpha = status.isConnected ? 1 : 0.45;
     redrawNameplate();
@@ -702,8 +618,7 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
   const setSleeping = (value: boolean): void => {
     sleeping = value;
     sleepText.visible = value;
-    eyes.alpha = value ? 0.05 : 1;
-    lanternPivot.visible = !value;
+    lanternPivot.visible = carriesLantern && !value;
     readyGroup.visible = ready && !value;
     headGroup.y = value ? -34 : -40;
     body.scale.y = value ? 0.88 : 1;
@@ -719,7 +634,7 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
     roleBadgeBg
       .clear()
       .roundRect(-w / 2, -9, w, 18, 9)
-      .fill({ color: 0x0f0d16, alpha: 0.94 })
+      .fill({ color: 0x10131c, alpha: 0.94 })
       .roundRect(-w / 2, -9, w, 18, 9)
       .stroke({ width: 1.5, color, alpha: 0.9 });
     roleBadge.visible = true;
@@ -731,54 +646,54 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
     const dir = facing === "left" ? -1 : 1;
     body.scale.x = dir;
 
-    // Orient long firelight cast shadow outward away from central bonfire (600, 428)
+    // Long dramatic firelight shadow pointing away from the central bonfire (600, 428)
     const dxFire = root.x - 600;
     const dyFire = root.y - 428;
     const distFire = Math.hypot(dxFire, dyFire);
     if (distFire > 10) {
       castShadow.rotation = Math.atan2(dyFire, dxFire);
-      castShadow.scale.set(0.85 + Math.min(0.65, distFire / 420), 1);
-      castShadow.alpha = Math.max(0.18, 0.52 - distFire / 900);
+      castShadow.scale.set(0.82 + Math.min(0.65, distFire / 420), 1);
+      castShadow.alpha = Math.max(0.2, 0.48 - distFire / 900);
     }
 
     if (sleeping) {
       const slowBreath = Math.sin(elapsedSec * 1.5);
-      body.scale.y = 0.87 + slowBreath * 0.018;
+      body.scale.y = 0.88 + slowBreath * 0.018;
       body.y = 2;
       body.rotation = 0;
       return;
     }
 
     if (moving) {
-      // Stealthy hunched-forward prowl stride (guarded, NOT cheerful bounce!)
-      const cycle = elapsedSec * 12.2;
+      // Snappy eerie-goofy stealthy waddle-prowl (4-piece 2D rig!)
+      const cycle = elapsedSec * 13.0;
       const step = Math.sin(cycle);
       const lift = Math.abs(step);
-      body.y = -lift * 2.6;
-      body.rotation = 0.055 + step * 0.04; // slight forward stealth lean
-      body.scale.y = 0.98 + (lift - 0.5) * 0.04;
-      headGroup.y = -39 - lift * 0.8;
-      headGroup.rotation = 0.04 - step * 0.025;
-      footRight.x = 5.2 + Math.cos(cycle) * 4.5;
-      footRight.y = -1 - Math.max(0, step) * 3.4;
-      footLeft.x = -5.2 - Math.cos(cycle) * 4.5;
-      footLeft.y = -1 - Math.max(0, -step) * 3.4;
-      lanternPivot.rotation = -0.14 + Math.sin(cycle - 0.6) * 0.18;
-      baseShadow.scale.set(1 - lift * 0.08, 1 - lift * 0.06);
+      body.y = -lift * 3.4;
+      body.rotation = 0.05 + step * 0.055;
+      body.scale.y = 0.98 + (lift - 0.5) * 0.05;
+      headGroup.y = -39 - lift * 1.1;
+      headGroup.rotation = 0.04 - step * 0.04;
+      footRight.x = 5.5 + Math.cos(cycle) * 4.6;
+      footRight.y = -1 - Math.max(0, step) * 3.6;
+      footLeft.x = -5.5 - Math.cos(cycle) * 4.6;
+      footLeft.y = -1 - Math.max(0, -step) * 3.6;
+      lanternPivot.rotation = -0.14 + Math.sin(cycle - 0.6) * 0.22;
+      baseShadow.scale.set(1 - lift * 0.1, 1 - lift * 0.08);
     } else {
-      // Guarded, uneasy idle stance (slight hunched shoulders, subtle weight shift)
-      const breath = Math.sin(elapsedSec * 1.9 + (h % 10));
+      // Guarded, hunched eerie-goofy idle (subtle lean & breathing)
+      const breath = Math.sin(elapsedSec * 2.0 + (h % 10));
       body.y = 0;
-      body.rotation = 0.025 + Math.sin(elapsedSec * 0.85 + (h % 7)) * 0.014;
-      body.scale.y = 1 + breath * 0.018;
-      headGroup.y = -40 + breath * 0.5;
-      footLeft.position.set(-5.5, -1);
-      footRight.position.set(5.5, -1);
-      lanternPivot.rotation = Math.sin(elapsedSec * 1.6 + (h % 7)) * 0.05;
+      body.rotation = 0.02 + Math.sin(elapsedSec * 0.9 + (h % 7)) * 0.015;
+      body.scale.y = 1 + breath * 0.02;
+      headGroup.y = -40 + breath * 0.55;
+      footLeft.position.set(-5.8, -1);
+      footRight.position.set(5.8, -1);
+      lanternPivot.rotation = Math.sin(elapsedSec * 1.7 + (h % 7)) * 0.06;
       baseShadow.scale.set(1, 1);
     }
 
-    crown.y = (hat === "witchbrim" || hat === "inquisitor" ? -74 : -63) + body.y * 0.85;
+    crown.y = (hoodKind === "witchtip" || hoodKind === "widebrim" ? -74 : -63) + body.y * 0.85;
   };
 
   const showEmote = (emote: VillageEmote): void => {
@@ -795,33 +710,28 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
   };
 
   const update = (elapsedSec: number, deltaSec: number): void => {
-    // 1. Suspicious subtle hood glance (checking sideways at other villagers!)
+    // 1. Suspicious crooked hood-tilt / eerie side-glance in idle!
     if (!sleeping && !isMoving) {
-      glanceCooldown -= deltaSec;
-      if (glanceCooldown <= 0) {
-        glanceProgress += deltaSec / 0.9;
-        if (glanceProgress >= 1) {
-          glanceProgress = 0;
-          glanceDir = -glanceDir;
-          glanceCooldown = 3.2 + ((hashString(`${playerId}:${Math.floor(elapsedSec)}`) % 35) / 10);
+      tiltCooldown -= deltaSec;
+      if (tiltCooldown <= 0) {
+        tiltProgress += deltaSec / 0.85;
+        if (tiltProgress >= 1) {
+          tiltProgress = 0;
+          tiltDir = -tiltDir;
+          tiltCooldown = 2.8 + ((hashString(`${playerId}:${Math.floor(elapsedSec)}`) % 35) / 10);
           headGroup.rotation = 0;
-          eyes.x = 3.2;
         } else {
-          const wave = Math.sin(glanceProgress * Math.PI);
-          headGroup.rotation = glanceDir * wave * 0.075;
-          eyes.x = 3.2 + glanceDir * wave * 1.6;
+          headGroup.rotation = tiltDir * Math.sin(tiltProgress * Math.PI) * 0.095;
         }
       }
-    } else {
-      eyes.x = 3.2;
     }
 
-    // 2. Subtle dark dust wisps on footsteps
+    // 2. Subtle damp footstep dust puffs
     if (isMoving && !sleeping) {
       dustTimer -= deltaSec;
       if (dustTimer <= 0) {
-        dustTimer = 0.2;
-        const puff = new Graphics().circle(0, 0, 2.8).fill({ color: 0x8f8375, alpha: 0.3 });
+        dustTimer = 0.19;
+        const puff = new Graphics().circle(0, 0, 2.8).fill({ color: 0x8ea0b5, alpha: 0.3 });
         const dir = currentFacing === "left" ? 1 : -1;
         puff.position.set(dir * 6 + (Math.random() - 0.5) * 4, 0);
         dustLayer.addChild(puff);
@@ -849,26 +759,26 @@ export const createRiggedAvatar = (playerId: string, name: string): VillageAvata
       }
     }
 
-    // 3. Subdued ready ring pulse
     if (ready && !sleeping) {
-      const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 2.4);
-      readyRing.alpha = 0.48 + pulse * 0.32;
+      const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 2.5);
+      readyRing.alpha = 0.54 + pulse * 0.32;
       readyRing.scale.set(1 + pulse * 0.04);
     }
 
     if (isLocal) {
-      localHalo.alpha = 0.6 + 0.2 * Math.sin(elapsedSec * 2.2);
+      localHalo.alpha = 0.58 + 0.2 * Math.sin(elapsedSec * 2.3);
     }
 
-    // 4. Dim personal lantern flicker
-    const flicker =
-      0.78 + 0.14 * Math.sin(elapsedSec * 9.5 + (h % 5)) + 0.08 * Math.sin(elapsedSec * 19.3);
-    lanternGlow.alpha = flicker;
-    lanternGlow.scale.set(0.92 + flicker * 0.12);
+    if (carriesLantern) {
+      const flicker =
+        0.8 + 0.14 * Math.sin(elapsedSec * 9.5 + (h % 5)) + 0.08 * Math.sin(elapsedSec * 19.3);
+      lanternGlow.alpha = flicker;
+      lanternGlow.scale.set(0.92 + flicker * 0.12);
+    }
 
     if (sleeping) {
       const zPulse = (elapsedSec * 0.65) % 1;
-      sleepText.position.set(16 + Math.sin(elapsedSec * 2) * 2.2, -46 - zPulse * 10);
+      sleepText.position.set(16 + Math.sin(elapsedSec * 2) * 2.2, -48 - zPulse * 10);
       sleepText.alpha = Math.sin(zPulse * Math.PI) * 0.82;
     }
 

@@ -721,19 +721,21 @@ export class VillageEngine {
     const followLocal = !isPrivate || ((this.mode === "night" || this.mode === "vote") && this.nightState.canMove);
     const minCoverScale = Math.max(width / VILLAGE_WORLD.WIDTH, height / VILLAGE_WORLD.HEIGHT);
     const baseScale = !followLocal
-      ? clamp(Math.min(width / 760, height / 640), 0.56, 1.15)
-      : clamp(Math.min(width / 820, height / 640), 0.72, 1.24);
+      ? clamp(Math.min(width / 820, height / 660), 0.56, 1.15)
+      : this.mode === "waiting"
+        ? clamp(Math.min(width / 1060, height / 760), 0.72, 1.24)
+        : clamp(Math.min(width / 820, height / 640), 0.72, 1.24);
     const scale = Math.max(baseScale, minCoverScale);
     this.worldContainer.scale.set(scale);
-    // In waiting/discussion, softly blend camera between local player and village center so landmarks stay framed!
+    // In waiting room, softly frame the open village square so Wolf Den, Monoliths & perimeter houses stay balanced!
     const focusX = followLocal
       ? this.mode === "waiting"
-        ? this.localPosition.x * 0.68 + VILLAGE_WORLD.CENTER_X * 0.32
+        ? this.localPosition.x * 0.42 + VILLAGE_WORLD.CENTER_X * 0.58
         : this.localPosition.x
       : VILLAGE_WORLD.CENTER_X;
     const focusY = followLocal
       ? this.mode === "waiting"
-        ? this.localPosition.y * 0.68 + VILLAGE_WORLD.CENTER_Y * 0.32
+        ? this.localPosition.y * 0.35 + VILLAGE_WORLD.CENTER_Y * 0.65
         : this.localPosition.y
       : VILLAGE_WORLD.CENTER_Y;
     const lerpFactor = 1 - Math.exp(-5 * deltaSec);

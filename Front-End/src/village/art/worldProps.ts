@@ -28,9 +28,9 @@ export interface WorldPropsResult {
 const CX = VILLAGE_WORLD.CENTER_X;
 const CY = VILLAGE_WORLD.CENTER_Y;
 
-// ===== WEATHERED GOTHIC BUILDING HELPERS =====
+// ===== MOONLIT WEATHERED GOTHIC BUILDING HELPERS =====
 
-const drawWeatheredRoof = (
+const drawMoonlitSlateRoof = (
   ctx: CanvasRenderingContext2D,
   leftX: number,
   rightX: number,
@@ -38,8 +38,7 @@ const drawWeatheredRoof = (
   eaveY: number,
   peakX: number,
   baseColor: string,
-  lightSideColor: string,
-  rimColor: string,
+  litSlopeColor: string,
 ): void => {
   ctx.beginPath();
   ctx.moveTo(leftX, eaveY);
@@ -53,50 +52,45 @@ const drawWeatheredRoof = (
 
   ctx.save();
   ctx.clip();
+  // Upper-left cool moonlit roof plane
   ctx.beginPath();
   ctx.moveTo(leftX, eaveY + 6);
   ctx.lineTo(peakX, topY);
   ctx.lineTo(peakX, eaveY + 6);
   ctx.closePath();
-  ctx.fillStyle = lightSideColor;
+  ctx.fillStyle = litSlopeColor;
   ctx.fill();
 
-  // Weathered irregular slate shingle courses
-  const rows = 6;
-  ctx.strokeStyle = "rgba(8, 7, 12, 0.55)";
-  ctx.lineWidth = 1.3;
+  // Clean chunky slate slab rows (bold indie-game readability, NOT noisy micro-crosshatch!)
+  const rows = 5;
+  ctx.strokeStyle = "rgba(10, 12, 18, 0.56)";
+  ctx.lineWidth = 1.6;
   for (let r = 1; r < rows; r += 1) {
     const t = r / rows;
-    const ry = lerp(topY + 5, eaveY - 2, t);
+    const ry = lerp(topY + 6, eaveY - 2, t);
     const xL = lerp(peakX, leftX, t);
     const xR = lerp(peakX, rightX, t);
     ctx.beginPath();
     ctx.moveTo(xL, ry);
     ctx.lineTo(xR, ry);
-    for (let sx = xL + ((r % 2) * 5); sx < xR; sx += 11) {
+    for (let sx = xL + ((r % 2) * 7); sx < xR; sx += 15) {
       ctx.moveTo(sx, ry);
-      ctx.lineTo(sx, ry + 7);
+      ctx.lineTo(sx, ry + 10);
     }
     ctx.stroke();
   }
 
-  // Subtle damp moss stain on roof slope
-  ctx.fillStyle = "rgba(38, 56, 44, 0.25)";
+  // Crisp cool silver-blue moonlight ridge & left eave highlight!
+  ctx.strokeStyle = "#8eabca";
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.ellipse(lerp(leftX, peakX, 0.45), lerp(eaveY, topY, 0.35), 18, 8, -0.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Cold faint moonlit ridge line
-  ctx.strokeStyle = rimColor;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(leftX + 4, eaveY - 1);
+  ctx.moveTo(leftX + 3, eaveY - 1);
   ctx.lineTo(peakX, topY + 2);
   ctx.stroke();
   ctx.restore();
 
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
   ctx.moveTo(leftX, eaveY);
   ctx.lineTo(peakX, topY);
@@ -114,15 +108,13 @@ const drawWindow = (
   w: number,
   h: number,
   lit: boolean,
-  glowCore = "#d9923b",
-  glowEdge = "#7a3e19",
   arched = false,
 ): void => {
   ctx.save();
   if (lit) {
-    const spill = ctx.createRadialGradient(x + w / 2, y + h / 2, 1, x + w / 2, y + h / 2, Math.max(w, h) * 1.1);
-    spill.addColorStop(0, "rgba(218, 134, 48, 0.26)");
-    spill.addColorStop(1, "rgba(180, 90, 24, 0)");
+    const spill = ctx.createRadialGradient(x + w / 2, y + h / 2, 1, x + w / 2, y + h / 2, Math.max(w, h) * 1.15);
+    spill.addColorStop(0, "rgba(232, 152, 60, 0.3)");
+    spill.addColorStop(1, "rgba(180, 92, 26, 0)");
     ctx.fillStyle = spill;
     ctx.fillRect(x - w, y - h, w * 3, h * 3);
   }
@@ -143,17 +135,16 @@ const drawWindow = (
   path();
   if (lit) {
     const wg = ctx.createLinearGradient(x, y, x, y + h);
-    wg.addColorStop(0, glowCore);
-    wg.addColorStop(1, glowEdge);
+    wg.addColorStop(0, "#f2b85c");
+    wg.addColorStop(1, "#9e4d1c");
     ctx.fillStyle = wg;
   } else {
-    ctx.fillStyle = "#14131a";
+    ctx.fillStyle = "#161a24";
   }
   ctx.fill();
 
-  // Dark iron mullions
-  ctx.strokeStyle = "#191314";
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#17141a";
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(x + w / 2, y + 1);
   ctx.lineTo(x + w / 2, y + h - 1);
@@ -163,10 +154,10 @@ const drawWindow = (
 
   path();
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.1;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  ctx.fillStyle = "#2f241f";
+  ctx.fillStyle = "#363844";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -189,14 +180,14 @@ const drawWoodenDoor = (ctx: CanvasRenderingContext2D, x: number, y: number, w: 
     ctx.roundRect(x, y, w, h, 2.5);
   }
   const dg = ctx.createLinearGradient(x, y, x + w, y);
-  dg.addColorStop(0, "#35241b");
-  dg.addColorStop(0.55, "#271a14");
-  dg.addColorStop(1, "#1a110d");
+  dg.addColorStop(0, "#463428");
+  dg.addColorStop(0.55, "#33251d");
+  dg.addColorStop(1, "#211814");
   ctx.fillStyle = dg;
   ctx.fill();
 
-  ctx.strokeStyle = "rgba(10, 7, 10, 0.7)";
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = "rgba(10, 10, 14, 0.72)";
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(x + w * 0.35, y + 4);
   ctx.lineTo(x + w * 0.35, y + h);
@@ -204,981 +195,926 @@ const drawWoodenDoor = (ctx: CanvasRenderingContext2D, x: number, y: number, w: 
   ctx.lineTo(x + w * 0.68, y + h);
   ctx.stroke();
 
-  ctx.fillStyle = "#16141a";
+  ctx.fillStyle = "#171720";
   ctx.fillRect(x + 1, y + h * 0.34, w * 0.45, 2.2);
   ctx.fillRect(x + 1, y + h * 0.72, w * 0.45, 2.2);
-  ctx.fillStyle = "#a8874a";
+  ctx.fillStyle = "#c49d56";
   ctx.beginPath();
-  ctx.arc(x + w - 4.5, y + h * 0.58, 1.8, 0, Math.PI * 2);
+  ctx.arc(x + w - 4.5, y + h * 0.58, 1.9, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.1;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
   ctx.restore();
 };
 
-const drawBarrel = (ctx: CanvasRenderingContext2D, cx: number, cy: number, s = 1): void => {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(s, s);
-  ctx.fillStyle = "rgba(6, 5, 10, 0.55)";
-  ctx.beginPath();
-  ctx.ellipse(2, 6, 10, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#483324";
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(-8, -11, 16, 17, 4.5);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.strokeStyle = "#1f1d24";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-7.5, -6);
-  ctx.lineTo(7.5, -6);
-  ctx.moveTo(-7.5, 1);
-  ctx.lineTo(7.5, 1);
-  ctx.stroke();
-
-  ctx.fillStyle = "#5c422f";
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.ellipse(0, -10.5, 7, 2.6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-};
-
-// ===== 4 WEATHERED GOTHIC VILLAGE BUILDINGS =====
+// ===== 5 COMPACT PERIMETER VILLAGE BUILDINGS (MOONLIT SLATE + DIM CANDLES) =====
 
 const createTavernTexture = (): Texture =>
-  bakeCanvasTexture(220, 195, 2, (ctx) => {
-    const cx = 110;
-    const baseY = 166;
+  bakeCanvasTexture(216, 192, 2, (ctx) => {
+    const cx = 108;
+    const baseY = 164;
 
-    ctx.fillStyle = "rgba(6, 5, 10, 0.62)";
+    ctx.fillStyle = "rgba(8, 10, 16, 0.56)";
     ctx.beginPath();
-    ctx.ellipse(cx + 4, baseY + 4, 88, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 6, baseY + 5, 84, 20, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sooty stone chimney
-    ctx.fillStyle = "#36333a";
+    // Stone chimney
+    ctx.fillStyle = "#48515e";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(cx + 36, baseY - 144, 22, 54, 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#48444d";
-    ctx.beginPath();
-    ctx.roundRect(cx + 33, baseY - 148, 28, 8, 2);
+    ctx.roundRect(cx + 34, baseY - 140, 20, 50, 2);
     ctx.fill();
     ctx.stroke();
 
-    // Stone foundation
-    ctx.fillStyle = "#3b373c";
+    // Fieldstone foundation
+    ctx.fillStyle = "#4a515c";
     ctx.beginPath();
-    ctx.roundRect(cx - 72, baseY - 16, 144, 18, 2);
+    ctx.roundRect(cx - 70, baseY - 16, 140, 18, 2);
     ctx.fill();
     ctx.stroke();
 
-    // Weathered aged-plaster & dark oak walls
-    const wallGrad = ctx.createLinearGradient(cx - 70, baseY - 94, cx + 70, baseY - 14);
-    wallGrad.addColorStop(0, "#75685a");
-    wallGrad.addColorStop(0.55, "#594e45");
-    wallGrad.addColorStop(1, "#3d3532");
+    // Moonlit aged plaster & dark timber walls
+    const wallGrad = ctx.createLinearGradient(cx - 68, baseY - 90, cx + 68, baseY - 14);
+    wallGrad.addColorStop(0, "#7c7772");
+    wallGrad.addColorStop(0.55, "#605c5b");
+    wallGrad.addColorStop(1, "#434248");
     ctx.fillStyle = wallGrad;
     ctx.beginPath();
-    ctx.roundRect(cx - 70, baseY - 92, 140, 78, 2);
+    ctx.roundRect(cx - 68, baseY - 90, 136, 76, 2);
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.6;
     ctx.stroke();
 
-    // Heavy charred timber beams
-    ctx.strokeStyle = "#241914";
-    ctx.lineWidth = 5;
+    // Half-timber oak framing
+    ctx.strokeStyle = "#29201c";
+    ctx.lineWidth = 4.8;
     ctx.beginPath();
-    ctx.moveTo(cx - 70, baseY - 52);
-    ctx.lineTo(cx + 70, baseY - 52);
-    for (const bx of [-68, -24, 24, 68]) {
-      ctx.moveTo(cx + bx, baseY - 92);
+    ctx.moveTo(cx - 68, baseY - 50);
+    ctx.lineTo(cx + 68, baseY - 50);
+    for (const bx of [-66, -22, 22, 66]) {
+      ctx.moveTo(cx + bx, baseY - 90);
       ctx.lineTo(cx + bx, baseY - 14);
     }
-    ctx.moveTo(cx - 68, baseY - 52);
-    ctx.lineTo(cx - 46, baseY - 90);
-    ctx.moveTo(cx + 68, baseY - 52);
-    ctx.lineTo(cx + 46, baseY - 90);
+    ctx.moveTo(cx - 66, baseY - 50);
+    ctx.lineTo(cx - 44, baseY - 88);
+    ctx.moveTo(cx + 66, baseY - 50);
+    ctx.lineTo(cx + 44, baseY - 88);
     ctx.stroke();
 
-    // Sparse, lonely candlelit windows (some dark!)
-    drawWindow(ctx, cx - 56, baseY - 82, 22, 20, true, "#cf8836", "#6e3816");
-    drawWindow(ctx, cx - 11, baseY - 82, 22, 20, false);
-    drawWindow(ctx, cx + 34, baseY - 82, 22, 20, false);
-    drawWindow(ctx, cx - 56, baseY - 42, 24, 20, false);
-    drawWindow(ctx, cx + 32, baseY - 42, 24, 20, true, "#c47d2e", "#5e2e12");
+    drawWindow(ctx, cx - 54, baseY - 80, 20, 19, false);
+    drawWindow(ctx, cx + 32, baseY - 80, 20, 19, true);
+    drawWindow(ctx, cx - 54, baseY - 40, 22, 19, true);
+    drawWindow(ctx, cx + 30, baseY - 40, 22, 19, false);
 
-    drawWoodenDoor(ctx, cx - 12, baseY - 44, 24, 44, true);
-
-    drawWeatheredRoof(ctx, cx - 86, cx + 86, baseY - 142, baseY - 86, cx, "#1d2226", "#293036", "#53606e");
-
-    // Hanging weathered tavern sign
-    ctx.strokeStyle = "#16141a";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 70, baseY - 56);
-    ctx.lineTo(cx - 94, baseY - 56);
-    ctx.stroke();
-    ctx.fillStyle = "#3a281d";
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(cx - 94, baseY - 50, 20, 18, 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#b08b46";
-    ctx.beginPath();
-    ctx.arc(cx - 84, baseY - 41, 4.5, 0.3, Math.PI * 1.85);
-    ctx.fill();
-
-    drawBarrel(ctx, cx - 64, baseY - 2, 0.95);
-    drawBarrel(ctx, cx + 62, baseY - 1, 0.88);
+    drawWoodenDoor(ctx, cx - 11, baseY - 43, 22, 43, true);
+    drawMoonlitSlateRoof(ctx, cx - 84, cx + 84, baseY - 138, baseY - 84, cx, "#27303d", "#3a4859");
   });
 
 const createChapelTexture = (): Texture =>
-  bakeCanvasTexture(196, 215, 2, (ctx) => {
+  bakeCanvasTexture(196, 214, 2, (ctx) => {
     const cx = 98;
     const baseY = 186;
 
-    ctx.fillStyle = "rgba(6, 5, 10, 0.6)";
+    ctx.fillStyle = "rgba(8, 10, 16, 0.56)";
     ctx.beginPath();
-    ctx.ellipse(cx + 3, baseY + 4, 72, 19, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 5, baseY + 5, 70, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Stone bell tower
-    ctx.fillStyle = "#4d4b52";
+    ctx.fillStyle = "#5c6675";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(cx - 18, baseY - 150, 36, 52, 2);
+    ctx.roundRect(cx - 17, baseY - 148, 34, 52, 2);
     ctx.fill();
     ctx.stroke();
-    // Dark belfry arch with iron bell silhouette
-    drawWindow(ctx, cx - 8, baseY - 140, 16, 20, false, "", "", true);
-    ctx.fillStyle = "#2b2830";
+    drawWindow(ctx, cx - 7, baseY - 138, 14, 19, false, true);
+    // Hanging iron bell inside belfry
+    ctx.fillStyle = "#3c3b45";
     ctx.beginPath();
-    ctx.arc(cx, baseY - 129, 4.5, Math.PI, 0);
-    ctx.lineTo(cx + 5.5, baseY - 123);
-    ctx.lineTo(cx - 5.5, baseY - 123);
+    ctx.arc(cx, baseY - 127, 4.2, Math.PI, 0);
+    ctx.lineTo(cx + 5, baseY - 122);
+    ctx.lineTo(cx - 5, baseY - 122);
     ctx.closePath();
     ctx.fill();
 
-    drawWeatheredRoof(ctx, cx - 25, cx + 25, baseY - 182, baseY - 148, cx, "#1a1e26", "#252b36", "#566375");
+    drawMoonlitSlateRoof(ctx, cx - 24, cx + 24, baseY - 180, baseY - 146, cx, "#252f3d", "#3a495e");
 
-    // Weathered iron cross/spire finial
-    ctx.strokeStyle = "#7a746c";
+    // Weathered spire cross
+    ctx.strokeStyle = "#8ea6c2";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cx, baseY - 182);
-    ctx.lineTo(cx, baseY - 197);
-    ctx.moveTo(cx - 4.5, baseY - 191);
-    ctx.lineTo(cx + 4.5, baseY - 191);
+    ctx.moveTo(cx, baseY - 180);
+    ctx.lineTo(cx, baseY - 196);
+    ctx.moveTo(cx - 4.5, baseY - 190);
+    ctx.lineTo(cx + 4.5, baseY - 190);
     ctx.stroke();
 
-    // Damp grey stone walls
+    // Moonlit fieldstone chapel walls
     const wallGrad = ctx.createLinearGradient(cx - 56, baseY - 82, cx + 56, baseY);
-    wallGrad.addColorStop(0, "#626068");
-    wallGrad.addColorStop(0.6, "#4d4b54");
-    wallGrad.addColorStop(1, "#35343c");
+    wallGrad.addColorStop(0, "#758091");
+    wallGrad.addColorStop(0.55, "#596373");
+    wallGrad.addColorStop(1, "#3c4352");
     ctx.fillStyle = wallGrad;
     ctx.beginPath();
-    ctx.roundRect(cx - 56, baseY - 78, 112, 78, 2);
+    ctx.roundRect(cx - 54, baseY - 76, 108, 76, 2);
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.6;
     ctx.stroke();
 
-    // Stone masonry blocks
-    ctx.fillStyle = "rgba(20, 18, 24, 0.42)";
+    // Subtle stone course blocks
+    ctx.fillStyle = "rgba(18, 22, 32, 0.34)";
     for (const [bx, by, bw] of [
-      [-48, -68, 18],
-      [28, -62, 20],
-      [-44, -28, 16],
-      [30, -24, 18],
-      [-12, -62, 16],
+      [-46, -66, 18],
+      [26, -60, 20],
+      [-42, -26, 16],
+      [28, -22, 18],
     ]) {
       ctx.fillRect(cx + bx, baseY + by, bw, 7);
     }
 
-    drawWeatheredRoof(ctx, cx - 72, cx + 72, baseY - 122, baseY - 74, cx, "#1c2029", "#272d3a", "#586578");
+    drawMoonlitSlateRoof(ctx, cx - 70, cx + 70, baseY - 120, baseY - 72, cx, "#26303f", "#3a495e");
 
-    // Dim stained rose window
-    ctx.fillStyle = "#523226";
+    // Warm rose gable window
+    ctx.fillStyle = "#c9853b";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(cx, baseY - 94, 10, 0, Math.PI * 2);
+    ctx.arc(cx, baseY - 92, 8.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "rgba(196, 120, 48, 0.55)";
-    ctx.beginPath();
-    ctx.arc(cx, baseY - 94, 5.5, 0, Math.PI * 2);
-    ctx.fill();
 
-    drawWoodenDoor(ctx, cx - 14, baseY - 46, 28, 46, true);
-    drawWindow(ctx, cx - 44, baseY - 52, 16, 28, true, "#c47d32", "#592b12", true);
-    drawWindow(ctx, cx + 28, baseY - 52, 16, 28, false, "", "", true);
+    drawWoodenDoor(ctx, cx - 13, baseY - 45, 26, 45, true);
+    drawWindow(ctx, cx - 42, baseY - 50, 15, 26, false, true);
+    drawWindow(ctx, cx + 27, baseY - 50, 15, 26, true, true);
   });
 
-const createApothecaryTexture = (): Texture =>
-  bakeCanvasTexture(196, 178, 2, (ctx) => {
-    const cx = 98;
-    const baseY = 152;
+const createStoneHouseTexture = (): Texture =>
+  bakeCanvasTexture(166, 154, 2, (ctx) => {
+    const cx = 83;
+    const baseY = 132;
 
-    ctx.fillStyle = "rgba(6, 5, 10, 0.58)";
+    ctx.fillStyle = "rgba(8, 10, 16, 0.54)";
     ctx.beginPath();
-    ctx.ellipse(cx + 2, baseY + 4, 72, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 4, baseY + 4, 60, 15, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#3d3534";
+    const g = ctx.createLinearGradient(cx - 48, baseY - 68, cx + 48, baseY);
+    g.addColorStop(0, "#6f7887");
+    g.addColorStop(1, "#444c59");
+    ctx.fillStyle = g;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.3;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.roundRect(cx - 46, baseY - 128, 18, 46, 2);
+    ctx.roundRect(cx - 48, baseY - 66, 96, 66, 2);
     ctx.fill();
     ctx.stroke();
 
-    const wallGrad = ctx.createLinearGradient(cx - 56, baseY - 68, cx + 56, baseY);
-    wallGrad.addColorStop(0, "#665e51");
-    wallGrad.addColorStop(1, "#3f3a34");
-    ctx.fillStyle = wallGrad;
-    ctx.beginPath();
-    ctx.roundRect(cx - 56, baseY - 66, 112, 66, 3);
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    ctx.strokeStyle = "#261d17";
-    ctx.lineWidth = 4.5;
-    ctx.beginPath();
-    ctx.moveTo(cx - 54, baseY - 66);
-    ctx.lineTo(cx - 54, baseY);
-    ctx.moveTo(cx + 54, baseY - 66);
-    ctx.lineTo(cx + 54, baseY);
-    ctx.moveTo(cx - 56, baseY - 36);
-    ctx.lineTo(cx + 56, baseY - 36);
-    ctx.stroke();
-
-    drawWeatheredRoof(ctx, cx - 72, cx + 72, baseY - 120, baseY - 62, cx - 4, "#1a2623", "#243530", "#4d6b61");
-
-    // Only 1 dim warm candle window (no bright cyan potion glow!)
-    drawWindow(ctx, cx - 44, baseY - 46, 22, 22, false);
-    drawWindow(ctx, cx + 22, baseY - 46, 22, 22, true, "#c47d34", "#5c2e14");
-    drawWoodenDoor(ctx, cx - 11, baseY - 42, 22, 42, true);
+    drawWoodenDoor(ctx, cx - 13, baseY - 42, 26, 42, true);
+    drawMoonlitSlateRoof(ctx, cx - 62, cx + 62, baseY - 108, baseY - 62, cx, "#252f3d", "#3a4a5e");
   });
 
-const createSmithyTexture = (): Texture =>
-  bakeCanvasTexture(210, 178, 2, (ctx) => {
-    const cx = 105;
-    const baseY = 152;
+const createCottageTexture = (): Texture =>
+  bakeCanvasTexture(184, 168, 2, (ctx) => {
+    const cx = 92;
+    const baseY = 144;
 
-    ctx.fillStyle = "rgba(6, 5, 10, 0.58)";
+    ctx.fillStyle = "rgba(8, 10, 16, 0.54)";
     ctx.beginPath();
-    ctx.ellipse(cx + 3, baseY + 4, 80, 19, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 4, baseY + 4, 68, 17, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#3a363c";
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(cx + 26, baseY - 134, 28, 60, 2);
-    ctx.fill();
-    ctx.stroke();
-
-    const wallGrad = ctx.createLinearGradient(cx - 64, baseY - 68, cx + 64, baseY);
-    wallGrad.addColorStop(0, "#544339");
-    wallGrad.addColorStop(1, "#332924");
-    ctx.fillStyle = wallGrad;
-    ctx.beginPath();
-    ctx.roundRect(cx - 64, baseY - 68, 128, 68, 2);
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Dying ember forge hearth (deep crimson-orange coals, restrained!)
-    ctx.save();
-    ctx.fillStyle = "#191518";
+    ctx.fillStyle = "#4c5461";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(cx + 4, baseY);
-    ctx.lineTo(cx + 4, baseY - 26);
-    ctx.arc(cx + 24, baseY - 26, 20, Math.PI, 0);
-    ctx.lineTo(cx + 44, baseY);
-    ctx.closePath();
+    ctx.roundRect(cx - 42, baseY - 122, 16, 44, 2);
     ctx.fill();
     ctx.stroke();
 
-    const fg = ctx.createRadialGradient(cx + 24, baseY - 9, 2, cx + 24, baseY - 9, 16);
-    fg.addColorStop(0, "#e88830");
-    fg.addColorStop(0.55, "#9c3016");
-    fg.addColorStop(1, "#260f0c");
-    ctx.fillStyle = fg;
+    const wallGrad = ctx.createLinearGradient(cx - 52, baseY - 64, cx + 52, baseY);
+    wallGrad.addColorStop(0, "#6c6966");
+    wallGrad.addColorStop(1, "#45454a");
+    ctx.fillStyle = wallGrad;
     ctx.beginPath();
-    ctx.arc(cx + 24, baseY - 6, 13, Math.PI, 0);
-    ctx.closePath();
+    ctx.roundRect(cx - 52, baseY - 62, 104, 62, 2);
     ctx.fill();
-    ctx.restore();
-
-    drawWoodenDoor(ctx, cx - 44, baseY - 42, 22, 42, false);
-    drawWindow(ctx, cx - 16, baseY - 46, 16, 18, false);
-
-    drawWeatheredRoof(ctx, cx - 78, cx + 78, baseY - 118, baseY - 64, cx, "#2b1d22", "#3b282e", "#6e555e");
-
-    // Iron anvil
-    ctx.fillStyle = "#2a2d36";
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx + 12, baseY + 6);
-    ctx.lineTo(cx + 28, baseY + 6);
-    ctx.lineTo(cx + 25, baseY - 2);
-    ctx.lineTo(cx + 33, baseY - 7);
-    ctx.lineTo(cx + 10, baseY - 7);
-    ctx.lineTo(cx + 15, baseY - 2);
-    ctx.closePath();
-    ctx.fill();
+    ctx.lineWidth = 2.6;
     ctx.stroke();
+
+    ctx.strokeStyle = "#2b221d";
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 50, baseY - 62);
+    ctx.lineTo(cx - 50, baseY);
+    ctx.moveTo(cx + 50, baseY - 62);
+    ctx.lineTo(cx + 50, baseY);
+    ctx.moveTo(cx - 52, baseY - 34);
+    ctx.lineTo(cx + 52, baseY - 34);
+    ctx.stroke();
+
+    drawWindow(ctx, cx - 40, baseY - 44, 20, 20, false);
+    drawWindow(ctx, cx + 20, baseY - 44, 20, 20, true);
+    drawWoodenDoor(ctx, cx - 10, baseY - 40, 20, 40, true);
+    drawMoonlitSlateRoof(ctx, cx - 68, cx + 68, baseY - 114, baseY - 58, cx - 3, "#252f3d", "#39485c");
   });
 
-// ===== 4 DARK HORROR LANDMARKS =====
+const createSmithyTexture = (): Texture =>
+  bakeCanvasTexture(200, 168, 2, (ctx) => {
+    const cx = 100;
+    const baseY = 144;
 
-const createWolfDenTexture = (): Texture =>
-  bakeCanvasTexture(230, 150, 2, (ctx) => {
-    const cx = 115;
-    const baseY = 124;
-
-    ctx.fillStyle = "rgba(4, 3, 8, 0.65)";
+    ctx.fillStyle = "rgba(8, 10, 16, 0.54)";
     ctx.beginPath();
-    ctx.ellipse(cx, baseY + 4, 92, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 4, baseY + 4, 76, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Jagged craggy cliff rocks framing cavern mouth
-    const rockGrad = ctx.createLinearGradient(cx - 80, baseY - 102, cx + 80, baseY);
-    rockGrad.addColorStop(0, "#3b3e47");
-    rockGrad.addColorStop(0.55, "#282a33");
-    rockGrad.addColorStop(1, "#181a21");
-    ctx.fillStyle = rockGrad;
+    // Open timber shed + stone forge
+    const wallGrad = ctx.createLinearGradient(cx - 58, baseY - 64, cx + 58, baseY);
+    wallGrad.addColorStop(0, "#5c4d44");
+    wallGrad.addColorStop(1, "#382f2c");
+    ctx.fillStyle = wallGrad;
+    ctx.beginPath();
+    ctx.roundRect(cx - 58, baseY - 62, 116, 62, 2);
+    ctx.fill();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.moveTo(cx - 88, baseY);
-    ctx.lineTo(cx - 76, baseY - 54);
-    ctx.lineTo(cx - 46, baseY - 90);
-    ctx.lineTo(cx - 12, baseY - 104);
-    ctx.lineTo(cx + 22, baseY - 98);
-    ctx.lineTo(cx + 58, baseY - 80);
-    ctx.lineTo(cx + 82, baseY - 42);
-    ctx.lineTo(cx + 88, baseY);
-    ctx.closePath();
-    ctx.fill();
+    ctx.lineWidth = 2.6;
     ctx.stroke();
 
-    // Sharp chiseled rock crags & cold slate edge highlights
-    ctx.fillStyle = "rgba(110, 124, 142, 0.16)";
+    // Glowing low ember forge hearth!
+    ctx.fillStyle = "#1c181d";
     ctx.beginPath();
-    ctx.moveTo(cx - 74, baseY - 54);
-    ctx.lineTo(cx - 46, baseY - 90);
-    ctx.lineTo(cx - 12, baseY - 104);
-    ctx.lineTo(cx - 24, baseY - 68);
-    ctx.lineTo(cx - 52, baseY - 46);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = "rgba(10, 9, 14, 0.72)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 44, baseY - 88);
-    ctx.lineTo(cx - 32, baseY - 54);
-    ctx.moveTo(cx + 46, baseY - 76);
-    ctx.lineTo(cx + 34, baseY - 48);
-    ctx.stroke();
-
-    // Pitch-black gaping cave maw
-    ctx.fillStyle = "#040307";
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.moveTo(cx - 42, baseY);
-    ctx.lineTo(cx - 38, baseY - 42);
-    ctx.quadraticCurveTo(cx - 22, baseY - 70, cx, baseY - 68);
-    ctx.quadraticCurveTo(cx + 28, baseY - 70, cx + 38, baseY - 40);
+    ctx.moveTo(cx + 2, baseY);
+    ctx.lineTo(cx + 2, baseY - 24);
+    ctx.arc(cx + 22, baseY - 24, 20, Math.PI, 0);
     ctx.lineTo(cx + 42, baseY);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Menacing slanted glowing crimson predator eyes staring out of the void!
-    const eyeGlow = ctx.createRadialGradient(cx, baseY - 36, 2, cx, baseY - 36, 28);
-    eyeGlow.addColorStop(0, "rgba(218, 42, 42, 0.32)");
-    eyeGlow.addColorStop(1, "rgba(180, 20, 20, 0)");
-    ctx.fillStyle = eyeGlow;
-    ctx.fillRect(cx - 32, baseY - 64, 64, 52);
-
-    ctx.fillStyle = "#e83c3c";
-    // Left angled predator eye
+    const fg = ctx.createRadialGradient(cx + 22, baseY - 9, 2, cx + 22, baseY - 9, 17);
+    fg.addColorStop(0, "#ffd478");
+    fg.addColorStop(0.45, "#e87826");
+    fg.addColorStop(0.85, "#8f2b14");
+    fg.addColorStop(1, "#260f0d");
+    ctx.fillStyle = fg;
     ctx.beginPath();
-    ctx.moveTo(cx - 17, baseY - 40);
-    ctx.quadraticCurveTo(cx - 10, baseY - 39, cx - 5, baseY - 34);
-    ctx.quadraticCurveTo(cx - 11, baseY - 32, cx - 17, baseY - 40);
-    ctx.fill();
-    // Right angled predator eye
-    ctx.beginPath();
-    ctx.moveTo(cx + 17, baseY - 40);
-    ctx.quadraticCurveTo(cx + 10, baseY - 39, cx + 5, baseY - 34);
-    ctx.quadraticCurveTo(cx + 11, baseY - 32, cx + 17, baseY - 40);
+    ctx.arc(cx + 22, baseY - 6, 14, Math.PI, 0);
+    ctx.closePath();
     ctx.fill();
 
-    // Bright hot inner glint in eyes
-    ctx.fillStyle = "#ffae78";
-    ctx.beginPath();
-    ctx.arc(cx - 10, baseY - 36.2, 1.4, 0, Math.PI * 2);
-    ctx.arc(cx + 10, baseY - 36.2, 1.4, 0, Math.PI * 2);
-    ctx.fill();
-  });
+    drawWoodenDoor(ctx, cx - 42, baseY - 40, 21, 40, false);
+    drawMoonlitSlateRoof(ctx, cx - 74, cx + 74, baseY - 110, baseY - 58, cx, "#2a2b36", "#3d4657");
 
-const createMasonLodgeTexture = (): Texture =>
-  bakeCanvasTexture(172, 162, 2, (ctx) => {
-    const cx = 86;
-    const baseY = 138;
-
-    ctx.fillStyle = "rgba(6, 5, 10, 0.58)";
-    ctx.beginPath();
-    ctx.ellipse(cx + 2, baseY + 4, 62, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    const g = ctx.createLinearGradient(cx - 50, baseY - 72, cx + 50, baseY);
-    g.addColorStop(0, "#5c5960");
-    g.addColorStop(1, "#393740");
-    ctx.fillStyle = g;
+    // Iron anvil outside
+    ctx.fillStyle = "#363d4a";
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(cx - 50, baseY - 72, 100, 72, 2);
-    ctx.fill();
-    ctx.stroke();
-
-    for (const px of [-30, 22]) {
-      ctx.fillStyle = "#6c6970";
-      ctx.beginPath();
-      ctx.roundRect(cx + px, baseY - 64, 10, 64, 1.5);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    drawWoodenDoor(ctx, cx - 14, baseY - 44, 28, 44, true);
-    drawWeatheredRoof(ctx, cx - 64, cx + 64, baseY - 114, baseY - 68, cx, "#1a2824", "#243832", "#4e6e62");
-
-    // Tarnished bronze Mason Compass & Square emblem
-    ctx.strokeStyle = "#b89652";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cx, baseY - 100);
-    ctx.lineTo(cx - 10, baseY - 82);
-    ctx.moveTo(cx, baseY - 100);
-    ctx.lineTo(cx + 10, baseY - 82);
-    ctx.moveTo(cx - 9, baseY - 88);
-    ctx.lineTo(cx, baseY - 79);
-    ctx.lineTo(cx + 9, baseY - 88);
+    ctx.moveTo(cx - 12, baseY + 6);
+    ctx.lineTo(cx + 2, baseY + 6);
+    ctx.lineTo(cx - 1, baseY - 1);
+    ctx.lineTo(cx + 7, baseY - 6);
+    ctx.lineTo(cx - 14, baseY - 6);
+    ctx.lineTo(cx - 9, baseY - 1);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
   });
 
-const createShadowWoodsTexture = (): Texture =>
-  bakeCanvasTexture(184, 178, 2, (ctx) => {
-    const cx = 92;
-    const baseY = 154;
+// ===== WOLF DEN (NORTH — WITH LIVE BLINKING PREDATOR EYES!) & OMEN MONOLITHS (SOUTH) =====
 
-    ctx.fillStyle = "rgba(4, 3, 8, 0.6)";
+const createWolfDenProp = (): WorldProp => {
+  const tex = bakeCanvasTexture(240, 152, 2, (ctx) => {
+    const cx = 120;
+    const baseY = 128;
+
+    ctx.fillStyle = "rgba(8, 10, 16, 0.62)";
     ctx.beginPath();
-    ctx.ellipse(cx, baseY + 4, 66, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, baseY + 4, 96, 20, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Gnarled skeletal dead-oak arch (zero puffy cartoon balls!)
-    ctx.fillStyle = "#231e24";
+    // Craggy dark basalt cliff arch
+    const rockGrad = ctx.createLinearGradient(cx - 88, baseY - 104, cx + 88, baseY);
+    rockGrad.addColorStop(0, "#505c6e");
+    rockGrad.addColorStop(0.5, "#363e4d");
+    rockGrad.addColorStop(1, "#202530");
+    ctx.fillStyle = rockGrad;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.moveTo(cx - 52, baseY);
-    ctx.quadraticCurveTo(cx - 58, baseY - 66, cx - 14, baseY - 98);
-    ctx.quadraticCurveTo(cx + 34, baseY - 112, cx + 50, baseY - 58);
-    ctx.lineTo(cx + 60, baseY);
-    ctx.lineTo(cx + 36, baseY);
-    ctx.quadraticCurveTo(cx + 32, baseY - 56, cx + 2, baseY - 72);
-    ctx.quadraticCurveTo(cx - 28, baseY - 64, cx - 28, baseY);
+    ctx.moveTo(cx - 94, baseY);
+    ctx.lineTo(cx - 80, baseY - 56);
+    ctx.lineTo(cx - 50, baseY - 94);
+    ctx.lineTo(cx - 14, baseY - 108);
+    ctx.lineTo(cx + 26, baseY - 102);
+    ctx.lineTo(cx + 62, baseY - 82);
+    ctx.lineTo(cx + 88, baseY - 44);
+    ctx.lineTo(cx + 94, baseY);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Sharp twisted claw branches reaching upward
-    const drawBranch = (pts: Array<[number, number]>, width: number) => {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = width + 2.4;
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(cx + x, baseY + y) : ctx.lineTo(cx + x, baseY + y)));
-      ctx.stroke();
-      ctx.strokeStyle = "#2c252e";
-      ctx.lineWidth = width;
-      ctx.stroke();
-    };
-    drawBranch([[-36, -78], [-58, -102], [-74, -124]], 5);
-    drawBranch([[-58, -102], [-50, -132]], 3);
-    drawBranch([[-12, -96], [-22, -128], [-10, -148]], 4.5);
-    drawBranch([[18, -94], [48, -118], [68, -138]], 5);
-    drawBranch([[48, -118], [40, -144]], 3);
-    drawBranch([[38, -74], [66, -86], [78, -100]], 3.5);
-
-    // Faint hollow watching glint in shadows
-    ctx.fillStyle = "#947aa8";
+    // Crisp silver-blue moonlit rock facets on upper-left crags
+    ctx.fillStyle = "rgba(154, 184, 214, 0.25)";
     ctx.beginPath();
-    ctx.arc(cx + 16, baseY - 28, 1.8, 0, Math.PI * 2);
-    ctx.arc(cx + 24, baseY - 28, 1.8, 0, Math.PI * 2);
+    ctx.moveTo(cx - 78, baseY - 56);
+    ctx.lineTo(cx - 50, baseY - 94);
+    ctx.lineTo(cx - 14, baseY - 108);
+    ctx.lineTo(cx - 26, baseY - 72);
+    ctx.lineTo(cx - 54, baseY - 46);
+    ctx.closePath();
     ctx.fill();
 
-    // Small rusted iron lantern hanging weakly from arch
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#8aa8c7";
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(cx - 4, baseY - 73);
-    ctx.lineTo(cx - 4, baseY - 56);
+    ctx.moveTo(cx - 78, baseY - 56);
+    ctx.lineTo(cx - 50, baseY - 94);
+    ctx.lineTo(cx - 14, baseY - 108);
     ctx.stroke();
-    ctx.fillStyle = "#c99248";
+
+    // Pitch-black gaping cave maw
+    ctx.fillStyle = "#06070c";
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.roundRect(cx - 7.5, baseY - 56, 7, 10, 2);
+    ctx.moveTo(cx - 46, baseY);
+    ctx.lineTo(cx - 40, baseY - 46);
+    ctx.quadraticCurveTo(cx - 24, baseY - 74, cx, baseY - 72);
+    ctx.quadraticCurveTo(cx + 28, baseY - 74, cx + 40, baseY - 44);
+    ctx.lineTo(cx + 46, baseY);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Gnarled dead roots hanging creepily down over the cave lip!
+    ctx.strokeStyle = "#242228";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, baseY - 72);
+    ctx.quadraticCurveTo(cx - 22, baseY - 58, cx - 28, baseY - 48);
+    ctx.moveTo(cx + 18, baseY - 74);
+    ctx.quadraticCurveTo(cx + 24, baseY - 60, cx + 18, baseY - 50);
     ctx.stroke();
   });
 
-const createOmenShrineTexture = (): Texture =>
-  bakeCanvasTexture(156, 126, 2, (ctx) => {
-    const cx = 78;
-    const baseY = 102;
+  const node = new Container();
+  const sprite = new Sprite(tex);
+  sprite.anchor.set(0.5, 0.85);
+  sprite.width = 240;
+  sprite.height = 152;
+  node.addChild(sprite);
 
-    ctx.fillStyle = "rgba(4, 3, 8, 0.58)";
+  // Live menacing crimson predator eyes peering out of the dark cave (subtle slow blink!)
+  const eyesGroup = new Container();
+  eyesGroup.position.set(0, -40);
+  const eyeGlow = new Graphics().ellipse(0, 0, 26, 12).fill({ color: 0xe02828, alpha: 0.24 });
+  eyeGlow.blendMode = "add";
+  const eyesShape = new Graphics()
+    .poly([-18, -3, -6, 1, -13, 3.5])
+    .fill({ color: 0xf23838 })
+    .poly([18, -3, 6, 1, 13, 3.5])
+    .fill({ color: 0xf23838 })
+    .circle(-11, 0.5, 1.3)
+    .fill({ color: 0xffc28c })
+    .circle(11, 0.5, 1.3)
+    .fill({ color: 0xffc28c });
+  eyesGroup.addChild(eyeGlow, eyesShape);
+  node.addChild(eyesGroup);
+
+  const posX = 600;
+  const posY = 178;
+  node.position.set(posX, posY);
+
+  return {
+    node,
+    sortY: posY,
+    update: (elapsed) => {
+      // Menacing slow predatory blink every ~5.5 seconds
+      const cycle = elapsed % 5.5;
+      let scaleY = 1;
+      if (cycle > 5.15 && cycle < 5.38) {
+        const b = Math.sin(((cycle - 5.15) / 0.23) * Math.PI);
+        scaleY = Math.max(0.08, 1 - b * 0.92);
+      }
+      eyesShape.scale.y = scaleY;
+      eyeGlow.alpha = (0.2 + 0.1 * Math.sin(elapsed * 2.1)) * scaleY;
+    },
+  };
+};
+
+const createOmenMonolithsProp = (): WorldProp => {
+  const tex = bakeCanvasTexture(210, 128, 2, (ctx) => {
+    const cx = 105;
+    const baseY = 106;
+
+    // Eerie violet ground bounce right in front of monoliths
+    const vg = ctx.createRadialGradient(cx, baseY - 6, 6, cx, baseY - 6, 72);
+    vg.addColorStop(0, "rgba(154, 110, 232, 0.34)");
+    vg.addColorStop(1, "rgba(120, 82, 200, 0)");
+    ctx.fillStyle = vg;
     ctx.beginPath();
-    ctx.ellipse(cx, baseY + 3, 56, 15, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, baseY - 2, 74, 24, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cracked weathered dark standing monoliths ("tooth crystals")
-    const drawStone = (sx: number, sy: number, sw: number, sh: number, tilt: number) => {
+    const drawMonolith = (sx: number, sy: number, sw: number, sh: number, tilt: number, runeKind: number) => {
       ctx.save();
       ctx.translate(cx + sx, baseY + sy);
       ctx.rotate(tilt);
+
+      ctx.fillStyle = "rgba(8, 10, 16, 0.58)";
+      ctx.beginPath();
+      ctx.ellipse(3, 3, sw * 0.6, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       const sg = ctx.createLinearGradient(-sw / 2, -sh, sw / 2, 0);
-      sg.addColorStop(0, "#515161");
-      sg.addColorStop(0.55, "#363644");
-      sg.addColorStop(1, "#20202b");
+      sg.addColorStop(0, "#5e6a80");
+      sg.addColorStop(0.5, "#3b4254");
+      sg.addColorStop(1, "#222633");
       ctx.fillStyle = sg;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.moveTo(-sw * 0.5, 0);
-      ctx.lineTo(-sw * 0.44, -sh * 0.72);
-      ctx.lineTo(-sw * 0.16, -sh * 0.92);
-      ctx.lineTo(0, -sh);
-      ctx.lineTo(sw * 0.24, -sh * 0.86);
-      ctx.lineTo(sw * 0.44, -sh * 0.68);
+      ctx.moveTo(-sw * 0.48, 0);
+      ctx.lineTo(-sw * 0.42, -sh * 0.78);
+      ctx.lineTo(-sw * 0.08, -sh);
+      ctx.lineTo(sw * 0.32, -sh * 0.84);
       ctx.lineTo(sw * 0.48, 0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Cracks & cold spectral carved rune
-      ctx.strokeStyle = "#9c7ec9";
-      ctx.lineWidth = 1.6;
+      // Cool silver moonlit upper-left stone edge
+      ctx.strokeStyle = "#91adc9";
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(0, -sh * 0.74);
-      ctx.lineTo(0, -sh * 0.24);
-      ctx.moveTo(-sw * 0.18, -sh * 0.56);
-      ctx.lineTo(sw * 0.18, -sh * 0.42);
+      ctx.moveTo(-sw * 0.42, -sh * 0.76);
+      ctx.lineTo(-sw * 0.08, -sh + 1.5);
       ctx.stroke();
+
+      // Carved glowing violet Nordic/occult rune cut INTO the basalt!
+      ctx.strokeStyle = "#b794ff";
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      if (runeKind === 0) {
+        ctx.moveTo(-3, -sh * 0.68);
+        ctx.lineTo(-3, -sh * 0.28);
+        ctx.moveTo(-3, -sh * 0.66);
+        ctx.lineTo(5, -sh * 0.52);
+        ctx.lineTo(-3, -sh * 0.42);
+      } else if (runeKind === 1) {
+        ctx.moveTo(0, -sh * 0.72);
+        ctx.lineTo(0, -sh * 0.24);
+        ctx.moveTo(-5, -sh * 0.58);
+        ctx.lineTo(5, -sh * 0.48);
+        ctx.moveTo(-4, -sh * 0.42);
+        ctx.lineTo(4, -sh * 0.32);
+      } else if (runeKind === 2) {
+        ctx.moveTo(-4, -sh * 0.68);
+        ctx.lineTo(4, -sh * 0.54);
+        ctx.lineTo(-4, -sh * 0.42);
+        ctx.lineTo(4, -sh * 0.28);
+      } else {
+        ctx.moveTo(0, -sh * 0.66);
+        ctx.lineTo(-5, -sh * 0.48);
+        ctx.lineTo(0, -sh * 0.32);
+        ctx.lineTo(5, -sh * 0.48);
+        ctx.closePath();
+      }
+      ctx.stroke();
+
       ctx.restore();
     };
 
-    drawStone(-34, -4, 20, 50, -0.15);
-    drawStone(34, -4, 20, 48, 0.15);
-    drawStone(0, -14, 24, 62, 0);
-
-    // Cracked stone ritual altar basin
-    ctx.fillStyle = "#373540";
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 14, baseY);
-    ctx.lineTo(cx - 18, baseY - 15);
-    ctx.lineTo(cx + 18, baseY - 15);
-    ctx.lineTo(cx + 14, baseY);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#9f78d4";
-    ctx.beginPath();
-    ctx.ellipse(cx, baseY - 15, 11, 4, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 4 jagged leaning basalt standing stones (just like Turn 2!)
+    drawMonolith(-54, -2, 24, 58, -0.18, 0);
+    drawMonolith(-18, -10, 26, 78, -0.06, 1);
+    drawMonolith(22, -10, 25, 74, 0.07, 2);
+    drawMonolith(56, -2, 23, 56, 0.16, 3);
   });
 
-// ===== SERIOUS, EERIE DARK-FANTASY WOODLAND TREES (ZERO CARTOON PUFF TREES!) =====
+  const node = new Container();
+  const sprite = new Sprite(tex);
+  sprite.anchor.set(0.5, 0.84);
+  sprite.width = 210;
+  sprite.height = 128;
+  node.addChild(sprite);
 
-/** Tall asymmetric jagged dark spruce with hanging ragged boughs */
-const createDarkSpruceTexture = (seed: number): Texture =>
-  bakeCanvasTexture(124, 174, 2, (ctx) => {
-    const rand = createRandom(seed);
+  const runeAura = new Graphics().ellipse(0, -14, 52, 18).fill({ color: 0xa178f0, alpha: 0.22 });
+  runeAura.blendMode = "add";
+  node.addChild(runeAura);
+
+  const posX = 600;
+  const posY = 674;
+  node.position.set(posX, posY);
+
+  return {
+    node,
+    sortY: posY,
+    update: (elapsed) => {
+      runeAura.alpha = 0.16 + 0.1 * Math.sin(elapsed * 2.2);
+    },
+  };
+};
+
+// ===== SPARSE, COMPLETELY UNIQUE TREES (ZERO COPY-PASTE PINE WALL!) =====
+
+/** #1: Lightning-split pine with pale jagged lightning scar down trunk */
+const createLightningSplitPineTexture = (): Texture =>
+  bakeCanvasTexture(124, 178, 2, (ctx) => {
     const cx = 62;
-    const baseY = 156;
-    const lean = (rand() - 0.5) * 10;
-
-    // Ground shadow
-    ctx.fillStyle = "rgba(4, 4, 8, 0.55)";
+    const baseY = 160;
+    ctx.fillStyle = "rgba(8, 10, 16, 0.5)";
     ctx.beginPath();
-    ctx.ellipse(cx + 3, baseY + 2, 30, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 4, baseY + 2, 28, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crooked dark weathered trunk + dead lower branch snags
-    ctx.fillStyle = "#261c18";
+    // Split dark trunk
+    ctx.fillStyle = "#2b2524";
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(cx - 8, baseY);
-    ctx.quadraticCurveTo(cx - 4 + lean * 0.2, baseY - 32, cx - 2 + lean * 0.5, baseY - 82);
-    ctx.lineTo(cx + 3 + lean * 0.5, baseY - 82);
-    ctx.quadraticCurveTo(cx + 5 + lean * 0.2, baseY - 32, cx + 9, baseY);
+    ctx.moveTo(cx - 9, baseY);
+    ctx.lineTo(cx - 5, baseY - 68);
+    ctx.lineTo(cx + 6, baseY - 68);
+    ctx.lineTo(cx + 10, baseY);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Jagged dead lower snag
-    ctx.strokeStyle = "#261c18";
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(cx - 3, baseY - 22);
-    ctx.lineTo(cx - 20, baseY - 30);
-    ctx.moveTo(cx + 4, baseY - 30);
-    ctx.lineTo(cx + 18, baseY - 36);
-    ctx.stroke();
-
-    // 6 irregular, ragged serrated evergreen tiers (asymmetric & haunting!)
-    const tiers = 6;
-    for (let t = 0; t < tiers; t += 1) {
-      const f = t / (tiers - 1);
-      const ty = baseY - 32 - f * 84;
-      const tx = cx + lean * f;
-      const wL = (36 - f * 24) * (0.88 + rand() * 0.28);
-      const wR = (36 - f * 24) * (0.88 + rand() * 0.28);
-      const h = 28 - f * 6;
-
+    // Jagged dark ragged boughs on both halves
+    const tiers = [
+      { y: baseY - 38, wL: 38, wR: 32, h: 32 },
+      { y: baseY - 66, wL: 30, wR: 26, h: 30 },
+      { y: baseY - 94, wL: 22, wR: 18, h: 28 },
+      { y: baseY - 120, wL: 14, wR: 11, h: 26 },
+    ];
+    tiers.forEach((t, i) => {
       ctx.beginPath();
-      ctx.moveTo(tx, ty - h);
-      // Right jagged drooping edge
-      ctx.lineTo(tx + wR * 0.45, ty - h * 0.42);
-      ctx.lineTo(tx + wR * 0.72, ty - h * 0.25);
-      ctx.lineTo(tx + wR, ty + 4);
-      // Jagged serrated needles underside
-      ctx.lineTo(tx + wR * 0.62, ty - 2);
-      ctx.lineTo(tx + wR * 0.42, ty + 8);
-      ctx.lineTo(tx + wR * 0.14, ty - 1);
-      ctx.lineTo(tx - wL * 0.08, ty + 7);
-      ctx.lineTo(tx - wL * 0.38, ty - 2);
-      ctx.lineTo(tx - wL * 0.64, ty + 6);
-      ctx.lineTo(tx - wL, ty + 3);
-      // Left jagged drooping edge
-      ctx.lineTo(tx - wL * 0.68, ty - h * 0.28);
-      ctx.lineTo(tx - wL * 0.42, ty - h * 0.48);
+      ctx.moveTo(cx, t.y - t.h);
+      ctx.lineTo(cx + t.wR, t.y + 4);
+      ctx.lineTo(cx + t.wR * 0.4, t.y - 2);
+      ctx.lineTo(cx + t.wR * 0.15, t.y + 7);
+      ctx.lineTo(cx - t.wL * 0.35, t.y - 1);
+      ctx.lineTo(cx - t.wL, t.y + 4);
       ctx.closePath();
-
-      const grad = ctx.createLinearGradient(tx - wL, ty - h, tx + wR, ty + 6);
-      grad.addColorStop(0, t >= 3 ? "#273834" : "#1c2b28");
-      grad.addColorStop(0.5, "#14201e");
-      grad.addColorStop(1, "#0b1213");
-      ctx.fillStyle = grad;
+      ctx.fillStyle = i >= 2 ? "#253939" : "#1c2d2e";
       ctx.fill();
-
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.1;
+      ctx.lineWidth = 2.3;
       ctx.stroke();
-    }
+    });
+
+    // Stark pale lightning-split fissure running down the upper trunk!
+    ctx.strokeStyle = "#d8e4f0";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, baseY - 98);
+    ctx.lineTo(cx + 3, baseY - 82);
+    ctx.lineTo(cx - 4, baseY - 66);
+    ctx.lineTo(cx + 2, baseY - 52);
+    ctx.stroke();
   });
 
-/** Gnarled skeletal deadwood tree with sharp crooked bare limbs */
-const createGnarledDeadTreeTexture = (seed: number): Texture =>
-  bakeCanvasTexture(132, 160, 2, (ctx) => {
-    const rand = createRandom(seed);
-    const cx = 66;
-    const baseY = 144;
-    const flip = rand() > 0.5 ? 1 : -1;
+/** #2: Dramatic gnarled leafless dead oak with hooked claw limbs + perched raven! */
+const createGnarledDeadOakProp = (x: number, y: number): WorldProp => {
+  const tex = bakeCanvasTexture(156, 174, 2, (ctx) => {
+    const cx = 78;
+    const baseY = 156;
 
-    ctx.fillStyle = "rgba(4, 4, 8, 0.52)";
+    ctx.fillStyle = "rgba(8, 10, 16, 0.52)";
     ctx.beginPath();
-    ctx.ellipse(cx + 2, baseY + 2, 28, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 3, baseY + 3, 34, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Knotted roots & twisted trunk
-    ctx.fillStyle = "#262124";
+    // Heavy knotted roots & twisted trunk
+    ctx.fillStyle = "#332f38";
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(cx - 14, baseY + 2);
-    ctx.quadraticCurveTo(cx - 6, baseY - 22, cx - 7 * flip, baseY - 58);
-    ctx.lineTo(cx + 5 * flip, baseY - 58);
-    ctx.quadraticCurveTo(cx + 7, baseY - 22, cx + 15, baseY + 2);
+    ctx.moveTo(cx - 22, baseY + 4);
+    ctx.quadraticCurveTo(cx - 8, baseY - 18, cx - 10, baseY - 62);
+    ctx.lineTo(cx + 8, baseY - 62);
+    ctx.quadraticCurveTo(cx + 10, baseY - 18, cx + 22, baseY + 4);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    const limb = (pts: Array<[number, number]>, width: number) => {
+    const drawLimb = (pts: Array<[number, number]>, width: number) => {
       ctx.strokeStyle = INK;
-      ctx.lineWidth = width + 2.4;
+      ctx.lineWidth = width + 2.6;
       ctx.beginPath();
-      pts.forEach(([x, y], i) => {
-        const px = cx + x * flip;
-        const py = baseY + y;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      });
+      pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(cx + px, baseY + py) : ctx.lineTo(cx + px, baseY + py)));
       ctx.stroke();
-      ctx.strokeStyle = "#2f292e";
+      ctx.strokeStyle = "#3c3945";
       ctx.lineWidth = width;
+      ctx.stroke();
+      // Subtle cool moonlit top edge on limbs
+      ctx.strokeStyle = "rgba(146, 178, 208, 0.25)";
+      ctx.lineWidth = Math.max(1, width * 0.3);
       ctx.stroke();
     };
 
-    limb([[-4, -54], [-22, -84], [-42, -104], [-52, -120]], 5.2);
-    limb([[-22, -84], [-16, -112], [-24, -128]], 3.2);
-    limb([[-34, -96], [-48, -94]], 2.2);
-    limb([[2, -56], [14, -88], [34, -114], [46, -130]], 4.8);
-    limb([[14, -88], [6, -120], [12, -136]], 3);
-    limb([[26, -102], [48, -98]], 2.4);
-    limb([[4, -46], [28, -64], [42, -74]], 3.2);
+    drawLimb([[-6, -58], [-28, -90], [-52, -112], [-64, -126]], 6);
+    drawLimb([[-28, -90], [-20, -122], [-28, -142]], 3.6);
+    drawLimb([[-42, -104], [-58, -100]], 2.4);
+    drawLimb([[4, -60], [20, -96], [46, -120], [60, -136]], 5.5);
+    drawLimb([[20, -96], [10, -130], [18, -148]], 3.4);
+    drawLimb([[34, -108], [60, -102]], 2.6);
+    drawLimb([[6, -50], [34, -68], [52, -78]], 3.6);
   });
 
-// ===== WEATHERED STORYTELLING PROPS =====
+  const node = new Container();
+  const sprite = new Sprite(tex);
+  sprite.anchor.set(0.5, 0.9);
+  sprite.width = 156;
+  sprite.height = 174;
+  node.addChild(sprite);
 
-const createDimIronPostTexture = (): Texture =>
-  bakeCanvasTexture(50, 92, 2, (ctx) => {
-    const cx = 25;
-    const baseY = 82;
+  // Touch of horror: a perched dark raven watching from the upper branch!
+  const raven = new Container();
+  raven.position.set(-28, -92);
+  const ravenBody = new Graphics()
+    .ellipse(0, -4, 6.5, 4.5)
+    .fill({ color: 0x0d0f16 })
+    .stroke({ width: 1.4, color: 0x5d7691 })
+    .circle(4, -9, 3.8)
+    .fill({ color: 0x0d0f16 })
+    .poly([7, -9.5, 12, -8, 7, -7])
+    .fill({ color: 0x4b5361 })
+    .poly([-6, -3, -12, 1, -5, 1])
+    .fill({ color: 0x0d0f16 })
+    .circle(5.2, -9.4, 0.9)
+    .fill({ color: 0xd94848 });
+  raven.addChild(ravenBody);
+  node.addChild(raven);
 
-    ctx.fillStyle = "rgba(4, 4, 8, 0.5)";
+  node.position.set(x, y);
+  return {
+    node,
+    sortY: y,
+    update: (elapsed) => {
+      // Occasional eerie head twitch
+      const twitch = Math.sin(elapsed * 0.9) > 0.92 ? -1 : 1;
+      raven.scale.x = twitch;
+      raven.y = -92 + Math.sin(elapsed * 2.2) * 0.6;
+    },
+  };
+};
+
+/** #3: Tall asymmetric crooked pine with moonlit left edge */
+const createAsymmetricPineTexture = (seed: number, leanDir: number): Texture =>
+  bakeCanvasTexture(118, 172, 2, (ctx) => {
+    const rand = createRandom(seed);
+    const cx = 59;
+    const baseY = 154;
+    const lean = leanDir * 11;
+
+    ctx.fillStyle = "rgba(8, 10, 16, 0.48)";
     ctx.beginPath();
-    ctx.ellipse(cx + 2, baseY + 2, 10, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 3, baseY + 2, 26, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#36333a";
+    ctx.fillStyle = "#2c2422";
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.roundRect(cx - 6, baseY - 8, 12, 9, 2);
+    ctx.moveTo(cx - 7, baseY);
+    ctx.quadraticCurveTo(cx - 3 + lean * 0.25, baseY - 35, cx - 2 + lean * 0.55, baseY - 82);
+    ctx.lineTo(cx + 3 + lean * 0.55, baseY - 82);
+    ctx.quadraticCurveTo(cx + 4 + lean * 0.25, baseY - 35, cx + 8, baseY);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4.6;
+    const tiers = 5;
+    for (let t = 0; t < tiers; t += 1) {
+      const f = t / (tiers - 1);
+      const ty = baseY - 34 - f * 82;
+      const tx = cx + lean * f;
+      const wL = (34 - f * 22) * (0.88 + rand() * 0.25);
+      const wR = (34 - f * 22) * (0.88 + rand() * 0.25);
+      const h = 30 - f * 6;
+
+      ctx.beginPath();
+      ctx.moveTo(tx, ty - h);
+      ctx.lineTo(tx + wR * 0.52, ty - h * 0.36);
+      ctx.lineTo(tx + wR, ty + 4);
+      ctx.lineTo(tx + wR * 0.44, ty - 1);
+      ctx.lineTo(tx + wR * 0.14, ty + 7);
+      ctx.lineTo(tx - wL * 0.36, ty - 1);
+      ctx.lineTo(tx - wL, ty + 4);
+      ctx.lineTo(tx - wL * 0.5, ty - h * 0.38);
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(tx - wL, ty - h, tx + wR, ty + 5);
+      grad.addColorStop(0, t >= 2 ? "#35514e" : "#263d3d");
+      grad.addColorStop(0.55, "#1b2e30");
+      grad.addColorStop(1, "#111c21");
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Cool silver moonlight edge along left needles
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = "#7a9cb8";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(tx - wL + 2, ty + 3);
+      ctx.lineTo(tx, ty - h + 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+  });
+
+/** #4: Splintered twisted dead tree stump with grasping roots */
+const createTwistedStumpTexture = (seed: number): Texture =>
+  bakeCanvasTexture(96, 86, 2, (ctx) => {
+    const flip = seed % 2 === 0 ? 1 : -1;
+    const cx = 48;
+    const baseY = 70;
+
+    ctx.fillStyle = "rgba(8, 10, 16, 0.5)";
     ctx.beginPath();
-    ctx.moveTo(cx, baseY - 7);
-    ctx.lineTo(cx, baseY - 62);
-    ctx.quadraticCurveTo(cx, baseY - 71, cx + 10, baseY - 69);
-    ctx.stroke();
-    ctx.strokeStyle = "#2b2c36";
-    ctx.lineWidth = 2;
+    ctx.ellipse(cx + 2, baseY + 3, 30, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#3a3640";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26 * flip, baseY + 4);
+    ctx.quadraticCurveTo(cx - 12 * flip, baseY - 12, cx - 13 * flip, baseY - 46);
+    ctx.lineTo(cx - 6 * flip, baseY - 36);
+    ctx.lineTo(cx + 2 * flip, baseY - 54);
+    ctx.lineTo(cx + 10 * flip, baseY - 38);
+    ctx.lineTo(cx + 14 * flip, baseY - 44);
+    ctx.quadraticCurveTo(cx + 13 * flip, baseY - 14, cx + 26 * flip, baseY + 4);
+    ctx.quadraticCurveTo(cx, baseY + 8, cx - 26 * flip, baseY + 4);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
-    const lx = cx + 10;
-    const ly = baseY - 58;
-    ctx.fillStyle = "#d99b43";
-    ctx.strokeStyle = INK;
+    // Moonlit left bark ridge
+    ctx.strokeStyle = "#7991ab";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(lx - 4, ly - 4, 8, 11, 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#1d1d26";
-    ctx.beginPath();
-    ctx.moveTo(lx - 6, ly - 3);
-    ctx.lineTo(lx, ly - 9);
-    ctx.lineTo(lx + 6, ly - 3);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(cx - 12 * flip, baseY - 42);
+    ctx.lineTo(cx - 10 * flip, baseY - 8);
     ctx.stroke();
   });
 
-const createLogBenchTexture = (): Texture =>
-  bakeCanvasTexture(68, 34, 2, (ctx) => {
-    const cx = 34;
-    const cy = 20;
-
-    ctx.fillStyle = "rgba(6, 5, 10, 0.55)";
+const createBrokenFenceTexture = (): Texture =>
+  bakeCanvasTexture(74, 38, 2, (ctx) => {
+    ctx.fillStyle = "rgba(8, 10, 16, 0.44)";
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 6, 28, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(37, 32, 30, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#281b14";
+    ctx.fillStyle = "#483c36";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
-    ctx.fillRect(cx - 21, cy, 7, 8);
-    ctx.strokeRect(cx - 21, cy, 7, 8);
-    ctx.fillRect(cx + 14, cy, 7, 8);
-    ctx.strokeRect(cx + 14, cy, 7, 8);
-
-    const lg = ctx.createLinearGradient(cx, cy - 8, cx, cy + 5);
-    lg.addColorStop(0, "#5c4230");
-    lg.addColorStop(0.6, "#402c20");
-    lg.addColorStop(1, "#291c14");
-    ctx.fillStyle = lg;
     ctx.beginPath();
-    ctx.roundRect(cx - 26, cy - 7, 52, 12, 4);
+    ctx.roundRect(8, 13, 56, 4.5, 1.5);
     ctx.fill();
     ctx.stroke();
-  });
-
-const createFenceTexture = (): Texture =>
-  bakeCanvasTexture(80, 38, 2, (ctx) => {
-    ctx.fillStyle = "rgba(6, 5, 10, 0.45)";
+    ctx.save();
+    ctx.translate(36, 22);
+    ctx.rotate(0.08);
     ctx.beginPath();
-    ctx.ellipse(40, 32, 34, 4.5, 0, 0, Math.PI * 2);
+    ctx.roundRect(-26, -2, 50, 4.5, 1.5);
     ctx.fill();
+    ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = "#453328";
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
-    for (const ry of [12, 21]) {
+    for (const [px, tilt] of [
+      [12, -0.06],
+      [38, 0.04],
+      [62, 0.14],
+    ]) {
+      ctx.save();
+      ctx.translate(px, 28);
+      ctx.rotate(tilt);
+      ctx.fillStyle = "#3c322e";
       ctx.beginPath();
-      ctx.roundRect(6, ry, 68, 5, 1.5);
+      ctx.roundRect(-3.2, -21, 6.4, 24, 1.5);
       ctx.fill();
       ctx.stroke();
-    }
-    for (const px of [10, 38, 66]) {
-      ctx.fillStyle = "#36271e";
-      ctx.beginPath();
-      ctx.roundRect(px - 3.5, 6, 7, 25, 1.5);
-      ctx.fill();
-      ctx.stroke();
+      ctx.restore();
     }
   });
 
-const createMossyBoulderTexture = (): Texture =>
-  bakeCanvasTexture(56, 40, 2, (ctx) => {
-    ctx.fillStyle = "rgba(4, 4, 8, 0.52)";
+const createMoonlitBoulderTexture = (): Texture =>
+  bakeCanvasTexture(62, 44, 2, (ctx) => {
+    ctx.fillStyle = "rgba(8, 10, 16, 0.5)";
     ctx.beginPath();
-    ctx.ellipse(28, 32, 22, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(31, 35, 24, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const g = ctx.createLinearGradient(10, 8, 44, 32);
-    g.addColorStop(0, "#4c4c57");
-    g.addColorStop(0.6, "#34343d");
-    g.addColorStop(1, "#202029");
+    const g = ctx.createLinearGradient(10, 8, 48, 34);
+    g.addColorStop(0, "#627285");
+    g.addColorStop(0.55, "#424d5c");
+    g.addColorStop(1, "#272e38");
     ctx.fillStyle = g;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(8, 30);
-    ctx.lineTo(13, 14);
-    ctx.lineTo(27, 9);
-    ctx.lineTo(43, 15);
-    ctx.lineTo(48, 28);
-    ctx.quadraticCurveTo(28, 34, 8, 30);
+    ctx.moveTo(8, 33);
+    ctx.lineTo(14, 14);
+    ctx.lineTo(29, 9);
+    ctx.lineTo(47, 16);
+    ctx.lineTo(54, 31);
+    ctx.quadraticCurveTo(31, 37, 8, 33);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#263b30";
+    // Cool moonlight rim + dark moss patch
+    ctx.strokeStyle = "#8eabca";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.ellipse(24, 15, 9, 3.5, -0.2, 0, Math.PI * 2);
+    ctx.moveTo(15, 15);
+    ctx.lineTo(29, 10.5);
+    ctx.stroke();
+
+    ctx.fillStyle = "#2b4238";
+    ctx.beginPath();
+    ctx.ellipse(27, 16, 9, 3.6, -0.2, 0, Math.PI * 2);
     ctx.fill();
   });
 
-// ===== HERO CENTERPIECES: CARD TABLE & NATURAL MULTI-TONGUED ROARING CAMPFIRE =====
+// ===== HERO CENTERPIECES: TAROT TABLE & NATURAL MULTI-TONGUED BONFIRE =====
 
 const createCardTableProp = (): WorldProp => {
-  const tex = bakeCanvasTexture(114, 82, 2, (ctx) => {
-    const cx = 57;
-    const cy = 50;
+  const tex = bakeCanvasTexture(108, 76, 2, (ctx) => {
+    const cx = 54;
+    const cy = 46;
 
-    ctx.fillStyle = "rgba(6, 4, 10, 0.62)";
+    ctx.fillStyle = "rgba(8, 8, 14, 0.58)";
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 16, 46, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 16, 42, 11, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#291a12";
+    ctx.fillStyle = "#2d1e16";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2;
-    for (const lx of [-32, 24]) {
+    for (const lx of [-30, 22]) {
       ctx.beginPath();
-      ctx.roundRect(cx + lx, cy - 2, 8, 18, 2);
+      ctx.roundRect(cx + lx, cy - 2, 7.5, 18, 2);
       ctx.fill();
       ctx.stroke();
     }
 
-    const tg = ctx.createLinearGradient(cx, cy - 22, cx, cy + 6);
-    tg.addColorStop(0, "#593b27");
-    tg.addColorStop(1, "#332015");
+    const tg = ctx.createLinearGradient(cx, cy - 20, cx, cy + 5);
+    tg.addColorStop(0, "#634632");
+    tg.addColorStop(1, "#3a271c");
     ctx.fillStyle = tg;
     ctx.beginPath();
-    ctx.roundRect(cx - 42, cy - 22, 84, 28, 7);
+    ctx.roundRect(cx - 38, cy - 20, 76, 24, 5);
     ctx.fill();
     ctx.stroke();
 
-    // Dried-blood cloth runner & antique bronze trim
-    ctx.fillStyle = "#4d1a22";
-    ctx.strokeStyle = "#b89046";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(cx - 32, cy - 20, 64, 24, 3);
-    ctx.fill();
-    ctx.stroke();
-
+    // 3 Fanned antique tarot cards on table
     const cards = [
-      { x: -20, y: -9, rot: -0.14 },
-      { x: 0, y: -11, rot: 0 },
-      { x: 20, y: -9, rot: 0.14 },
+      { x: -17, y: -9, rot: -0.1 },
+      { x: 0, y: -10, rot: 0 },
+      { x: 17, y: -9, rot: 0.1 },
     ];
     cards.forEach((c) => {
       ctx.save();
       ctx.translate(cx + c.x, cy + c.y);
       ctx.rotate(c.rot);
-      ctx.fillStyle = "rgba(6, 4, 10, 0.55)";
-      ctx.fillRect(-7, -7, 15, 19);
-      ctx.fillStyle = "#1b141e";
-      ctx.strokeStyle = "#c99c4e";
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = "#d9ccb4";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.roundRect(-7.5, -9.5, 15, 19, 2);
+      ctx.roundRect(-6.8, -8.8, 13.6, 17.6, 1.8);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#c99c4e";
-      ctx.beginPath();
-      ctx.moveTo(0, -4.5);
-      ctx.lineTo(3.2, 0);
-      ctx.lineTo(0, 4.5);
-      ctx.lineTo(-3.2, 0);
-      ctx.closePath();
-      ctx.fill();
+      ctx.strokeStyle = "#5c4230";
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(-4.2, -6.2, 8.4, 12.4);
       ctx.restore();
     });
 
-    // Melted tallow candle on right corner
-    ctx.fillStyle = "#d9cbb0";
+    // Single melted wax candle on right edge
+    ctx.fillStyle = "#ebe0c8";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.roundRect(cx + 31, cy - 25, 5.5, 12, 1.5);
+    ctx.roundRect(cx + 27, cy - 24, 5.5, 12, 1.4);
     ctx.fill();
     ctx.stroke();
   });
@@ -1186,28 +1122,28 @@ const createCardTableProp = (): WorldProp => {
   const node = new Container();
   const sprite = new Sprite(tex);
   sprite.anchor.set(0.5, 0.82);
-  sprite.width = 114;
-  sprite.height = 82;
+  sprite.width = 108;
+  sprite.height = 76;
   node.addChild(sprite);
 
   const candleFlame = new Graphics()
-    .circle(0, 0, 7)
-    .fill({ color: 0xe89438, alpha: 0.28 })
-    .ellipse(0, -1, 2.2, 4)
-    .fill({ color: 0xffdf8a });
+    .circle(0, 0, 8)
+    .fill({ color: 0xf2a23c, alpha: 0.32 })
+    .ellipse(0, -1, 2.2, 4.2)
+    .fill({ color: 0xffe89c });
   candleFlame.blendMode = "add";
-  candleFlame.position.set(34, -43);
+  candleFlame.position.set(30, -40);
   node.addChild(candleFlame);
 
   const posX = CX;
-  const posY = CY - 64;
+  const posY = CY - 94;
   node.position.set(posX, posY);
 
   return {
     node,
     sortY: posY,
     update: (elapsed) => {
-      const f = 0.85 + 0.15 * Math.sin(elapsed * 13.5);
+      const f = 0.86 + 0.14 * Math.sin(elapsed * 13.5);
       candleFlame.scale.set(f, 0.9 + 0.18 * Math.sin(elapsed * 18.2));
     },
   };
@@ -1228,52 +1164,48 @@ const createCampfireProp = (): WorldProp => {
     const cx = 68;
     const cy = 50;
 
-    // Deep soot ring & shadow
-    ctx.fillStyle = "rgba(4, 3, 8, 0.68)";
+    ctx.fillStyle = "rgba(8, 8, 14, 0.64)";
     ctx.beginPath();
     ctx.ellipse(cx, cy + 5, 54, 24, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing molten coal bed
     const coalGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
-    coalGrad.addColorStop(0, "#ffaa3b");
-    coalGrad.addColorStop(0.48, "#cc3f14");
-    coalGrad.addColorStop(0.82, "#4a160e");
-    coalGrad.addColorStop(1, "#180f0e");
+    coalGrad.addColorStop(0, "#ffb84d");
+    coalGrad.addColorStop(0.48, "#d94b1a");
+    coalGrad.addColorStop(0.82, "#541a10");
+    coalGrad.addColorStop(1, "#1c1212");
     ctx.fillStyle = coalGrad;
     ctx.beginPath();
     ctx.ellipse(cx, cy, 35, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 12 Rough soot-stained hearth stones
+    // 12 Rough stone ring boulders with warm firelight inside & cool moonlit rim outside
     for (let i = 0; i < 12; i += 1) {
       const a = (i / 12) * Math.PI * 2;
       const sx = cx + Math.cos(a) * 39;
       const sy = cy + Math.sin(a) * 17;
       ctx.save();
       ctx.translate(sx, sy);
-      ctx.fillStyle = i % 2 === 0 ? "#4c474d" : "#3a363d";
+      ctx.fillStyle = i % 2 === 0 ? "#5a5c66" : "#494b54";
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.ellipse(0, 0, 11, 7.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Warm orange firelight rim on inner side of each stone
-      ctx.fillStyle = "rgba(255, 148, 52, 0.42)";
+      ctx.fillStyle = "rgba(255, 160, 62, 0.48)";
       ctx.beginPath();
       ctx.ellipse(-Math.cos(a) * 3.5, -Math.sin(a) * 2.2 - 1, 5.5, 3, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    // Stacked charred firewood logs at natural crossing angles
     for (const [ox, oy, rot, len, col] of [
-      [-4, 2, 0.42, 48, "#2b1b13"],
-      [4, 1, -0.38, 48, "#382317"],
-      [0, -2, 0.12, 44, "#241610"],
-      [-8, -4, -0.62, 34, "#332016"],
-      [8, -4, 0.58, 34, "#2a1911"],
+      [-4, 2, 0.42, 48, "#2e1e15"],
+      [4, 1, -0.38, 48, "#3d281c"],
+      [0, -2, 0.12, 44, "#261811"],
+      [-8, -4, -0.62, 34, "#362217"],
+      [8, -4, 0.58, 34, "#2c1b12"],
     ] as const) {
       ctx.save();
       ctx.translate(cx + ox, cy + oy);
@@ -1285,8 +1217,7 @@ const createCampfireProp = (): WorldProp => {
       ctx.roundRect(-len / 2, -4, len, 8, 3.5);
       ctx.fill();
       ctx.stroke();
-      // Glowing glowing ember cracks along charred wood
-      ctx.strokeStyle = "#ff661c";
+      ctx.strokeStyle = "#ff6e20";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(-len * 0.25, 0);
@@ -1303,13 +1234,12 @@ const createCampfireProp = (): WorldProp => {
   pitSprite.height = 86;
   node.addChild(pitSprite);
 
-  // Soft warm pulsing bounce glow around the bonfire pit
-  const glowTex = bakeCanvasTexture(260, 175, 1, (ctx, w, h) => {
+  const glowTex = bakeCanvasTexture(280, 190, 1, (ctx, w, h) => {
     const g = ctx.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, w / 2);
-    g.addColorStop(0, "rgba(255, 172, 68, 0.52)");
-    g.addColorStop(0.36, "rgba(232, 102, 28, 0.26)");
-    g.addColorStop(0.72, "rgba(176, 48, 16, 0.08)");
-    g.addColorStop(1, "rgba(176, 48, 16, 0)");
+    g.addColorStop(0, "rgba(255, 182, 78, 0.56)");
+    g.addColorStop(0.36, "rgba(236, 112, 34, 0.28)");
+    g.addColorStop(0.72, "rgba(182, 54, 18, 0.08)");
+    g.addColorStop(1, "rgba(182, 54, 18, 0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
@@ -1319,7 +1249,14 @@ const createCampfireProp = (): WorldProp => {
   warmGlow.position.set(0, -6);
   node.addChild(warmGlow);
 
-  // Helper: wavy organic licking flame tongue (asymmetric S-curve!)
+  // Soft angled dark smoke drifting off the bonfire
+  const rand = createRandom(4242);
+  const fireSmoke = Array.from({ length: 6 }, (_, i) => {
+    const g = new Graphics().circle(0, 0, 11).fill({ color: 0x161a24, alpha: 0.24 });
+    node.addChild(g);
+    return { g, phase: i / 6, speed: 0.22 + rand() * 0.08 };
+  });
+
   const drawOrganicFlame = (w: number, h: number, color: number, curveBias: number, alpha = 1): Graphics => {
     const g = new Graphics();
     g.moveTo(-w, 0)
@@ -1330,23 +1267,18 @@ const createCampfireProp = (): WorldProp => {
     return g;
   };
 
-  // 11 layered, wild, natural dancing flame tongues!
   const tongueConfigs = [
-    // Deep crimson/blood-orange back & side licks
-    { x: -16, y: -1, w: 12, h: 42, c: 0xb82b18, bias: -8, speed: 7.4, phase: 0.2, sway: 0.16, stretch: 0.18 },
-    { x: 16, y: -1, w: 12, h: 40, c: 0xb82b18, bias: 9, speed: 8.1, phase: 1.5, sway: 0.16, stretch: 0.2 },
-    { x: 0, y: -2, w: 22, h: 62, c: 0xc93518, bias: -3, speed: 6.4, phase: 0.8, sway: 0.11, stretch: 0.15 },
-    // Vivid burnt-orange mid flames
-    { x: -12, y: 0, w: 10, h: 46, c: 0xe85a1a, bias: -6, speed: 9.2, phase: 2.1, sway: 0.15, stretch: 0.22 },
-    { x: 11, y: 0, w: 11, h: 49, c: 0xeb631c, bias: 7, speed: 8.6, phase: 3.4, sway: 0.15, stretch: 0.22 },
-    { x: -2, y: -1, w: 16, h: 58, c: 0xf5741e, bias: 4, speed: 7.8, phase: 0.4, sway: 0.12, stretch: 0.17 },
-    // Bright amber leaping inner forks
-    { x: -7, y: 1, w: 8, h: 38, c: 0xff9f29, bias: -4, speed: 10.6, phase: 1.9, sway: 0.17, stretch: 0.24 },
-    { x: 7, y: 1, w: 8, h: 41, c: 0xffa82e, bias: 5, speed: 11.2, phase: 4.1, sway: 0.17, stretch: 0.24 },
-    { x: 0, y: 1, w: 12, h: 48, c: 0xffbb38, bias: -2, speed: 9.5, phase: 2.7, sway: 0.12, stretch: 0.18 },
-    // Hot yellow-white core tongues
-    { x: -3, y: 2, w: 6, h: 26, c: 0xffe47a, bias: -1, speed: 12.2, phase: 0.9, sway: 0.1, stretch: 0.16 },
-    { x: 2, y: 2, w: 7, h: 30, c: 0xfff3b8, bias: 2, speed: 13.0, phase: 3.0, sway: 0.1, stretch: 0.18 },
+    { x: -16, y: -1, w: 12, h: 42, c: 0xc22e19, bias: -8, speed: 7.4, phase: 0.2, sway: 0.16, stretch: 0.18 },
+    { x: 16, y: -1, w: 12, h: 40, c: 0xc22e19, bias: 9, speed: 8.1, phase: 1.5, sway: 0.16, stretch: 0.2 },
+    { x: 0, y: -2, w: 22, h: 62, c: 0xd43b1a, bias: -3, speed: 6.4, phase: 0.8, sway: 0.11, stretch: 0.15 },
+    { x: -12, y: 0, w: 10, h: 46, c: 0xeb5e1a, bias: -6, speed: 9.2, phase: 2.1, sway: 0.15, stretch: 0.22 },
+    { x: 11, y: 0, w: 11, h: 49, c: 0xf0681e, bias: 7, speed: 8.6, phase: 3.4, sway: 0.15, stretch: 0.22 },
+    { x: -2, y: -1, w: 16, h: 58, c: 0xf77b20, bias: 4, speed: 7.8, phase: 0.4, sway: 0.12, stretch: 0.17 },
+    { x: -7, y: 1, w: 8, h: 38, c: 0xffa62e, bias: -4, speed: 10.6, phase: 1.9, sway: 0.17, stretch: 0.24 },
+    { x: 7, y: 1, w: 8, h: 41, c: 0xffaf33, bias: 5, speed: 11.2, phase: 4.1, sway: 0.17, stretch: 0.24 },
+    { x: 0, y: 1, w: 12, h: 48, c: 0xffc240, bias: -2, speed: 9.5, phase: 2.7, sway: 0.12, stretch: 0.18 },
+    { x: -3, y: 2, w: 6, h: 26, c: 0xffe680, bias: -1, speed: 12.2, phase: 0.9, sway: 0.1, stretch: 0.16 },
+    { x: 2, y: 2, w: 7, h: 30, c: 0xfff4bd, bias: 2, speed: 13.0, phase: 3.0, sway: 0.1, stretch: 0.18 },
   ];
 
   const tongues: FlameTongue[] = tongueConfigs.map((cfg) => {
@@ -1364,10 +1296,8 @@ const createCampfireProp = (): WorldProp => {
     };
   });
 
-  // 6 detaching fiery wisps that leap off the top of the bonfire
-  const rand = createRandom(4242);
   const flameWisps = Array.from({ length: 6 }, () => {
-    const g = drawOrganicFlame(4.2, 13, 0xff962b, (rand() - 0.5) * 4, 0.85);
+    const g = drawOrganicFlame(4.2, 13, 0xff9b30, (rand() - 0.5) * 4, 0.85);
     g.blendMode = "add";
     node.addChild(g);
     return {
@@ -1379,11 +1309,10 @@ const createCampfireProp = (): WorldProp => {
     };
   });
 
-  // 28 rising glowing sparks & embers
   const embers = Array.from({ length: 28 }, () => {
     const g = new Graphics()
       .circle(0, 0, 1.3 + rand() * 1.5)
-      .fill({ color: rand() > 0.35 ? 0xffc654 : 0xff6b24 });
+      .fill({ color: rand() > 0.35 ? 0xffcc5c : 0xff7026 });
     g.blendMode = "add";
     node.addChild(g);
     return {
@@ -1411,8 +1340,15 @@ const createCampfireProp = (): WorldProp => {
         0.1 * Math.sin(elapsed * 24.7);
 
       const scaleMod = lerp(1, 0.82, nightT);
-      warmGlow.alpha = (0.8 + flicker * 0.38) * lerp(1, 0.55, dayT) * lerp(1, 0.62, nightT);
+      warmGlow.alpha = (0.82 + flicker * 0.36) * lerp(1, 0.55, dayT) * lerp(1, 0.62, nightT);
       warmGlow.scale.set(1 + 0.05 * Math.sin(elapsed * 5.8));
+
+      fireSmoke.forEach((s) => {
+        const t = (elapsed * s.speed + s.phase) % 1;
+        s.g.position.set(t * 36 + Math.sin(t * 6 + s.phase * 8) * 6, -42 - t * 88);
+        s.g.scale.set(0.75 + t * 1.65);
+        s.g.alpha = Math.sin(t * Math.PI) * 0.32;
+      });
 
       tongues.forEach((t) => {
         const w = Math.sin(elapsed * t.speed + t.phase);
@@ -1439,7 +1375,7 @@ const createCampfireProp = (): WorldProp => {
   };
 };
 
-// ===== MAIN WORLD BUILDER =====
+// ===== MAIN DECOMPRESSED WORLD BUILDER =====
 
 export const buildWorldProps = (): WorldPropsResult => {
   const props: WorldProp[] = [];
@@ -1479,185 +1415,76 @@ export const buildWorldProps = (): WorldPropsResult => {
     return node;
   };
 
-  // --- 1. Hero Centerpieces (Campfire dominates the night!) ---
+  // --- 1. Hero Centerpieces ---
   props.push(createCardTableProp());
   props.push(createCampfireProp());
   lights.push(
-    { x: CX, y: CY + 6, radius: 340, color: "#ff9b3d", intensity: 1.0, flicker: 0.16, phase: 0, kind: "fire" },
-    { x: CX + 34, y: CY - 105, radius: 55, color: "#e8a84a", intensity: 0.35, flicker: 0.12, phase: 1.8, kind: "lamp" },
+    { x: CX, y: CY + 6, radius: 325, color: "#ffa242", intensity: 0.96, flicker: 0.16, phase: 0, kind: "fire" },
+    { x: CX + 30, y: CY - 134, radius: 52, color: "#f0b458", intensity: 0.36, flicker: 0.12, phase: 1.8, kind: "lamp" },
   );
 
-  // --- 2. Four Weathered Gothic Village Buildings (dim sparse candle windows) ---
+  // --- 2. 5 Compact Perimeter Buildings (scaled down ~25-30% & pushed to corners/edges!) ---
   const tavernTex = createTavernTexture();
-  addStaticSprite(tavernTex, 265, 224, 220, 195, 0.86, 0.96);
-  lights.push({ x: 252, y: 185, radius: 115, color: "#d98434", intensity: 0.38, flicker: 0.08, phase: 0.7, kind: "window" });
-  chimneys.push({ x: 308, y: 74 });
+  addStaticSprite(tavernTex, 198, 200, 216, 192, 0.86, 0.78);
+  lights.push({ x: 192, y: 170, radius: 112, color: "#e69640", intensity: 0.42, flicker: 0.08, phase: 0.7, kind: "window" });
+  chimneys.push({ x: 230, y: 84 });
 
   const chapelTex = createChapelTexture();
-  addStaticSprite(chapelTex, 940, 222, 196, 215, 0.87, 0.95);
-  lights.push({ x: 922, y: 182, radius: 100, color: "#cc7d32", intensity: 0.32, flicker: 0.06, phase: 1.4, kind: "window" });
+  addStaticSprite(chapelTex, 1044, 248, 196, 214, 0.87, 0.80);
+  lights.push({ x: 1054, y: 215, radius: 102, color: "#de8f3a", intensity: 0.38, flicker: 0.06, phase: 1.4, kind: "window" });
 
-  const apothecaryTex = createApothecaryTexture();
-  addStaticSprite(apothecaryTex, 245, 650, 196, 178, 0.86, 0.95);
-  lights.push({ x: 278, y: 612, radius: 95, color: "#c47930", intensity: 0.32, flicker: 0.07, phase: 3.1, kind: "window" });
-  chimneys.push({ x: 210, y: 525 });
+  const stoneHouseTex = createStoneHouseTexture();
+  addStaticSprite(stoneHouseTex, 56, 422, 166, 154, 0.86, 0.78);
+
+  const cottageTex = createCottageTexture();
+  addStaticSprite(cottageTex, 196, 708, 184, 168, 0.86, 0.78);
+  lights.push({ x: 218, y: 678, radius: 96, color: "#de8f3a", intensity: 0.38, flicker: 0.07, phase: 3.1, kind: "window" });
+  chimneys.push({ x: 168, y: 608 });
 
   const smithyTex = createSmithyTexture();
-  addStaticSprite(smithyTex, 955, 648, 210, 178, 0.86, 0.95);
-  lights.push({ x: 978, y: 625, radius: 120, color: "#d45c20", intensity: 0.45, flicker: 0.16, phase: 4.0, kind: "forge" });
-  chimneys.push({ x: 988, y: 518 });
+  addStaticSprite(smithyTex, 1044, 686, 200, 168, 0.86, 0.80);
+  lights.push({ x: 1062, y: 668, radius: 132, color: "#eb7028", intensity: 0.56, flicker: 0.16, phase: 4.0, kind: "forge" });
 
-  // --- 3. Four Gameplay Landmarks ---
-  const wolfDenTex = createWolfDenTexture();
-  addStaticSprite(wolfDenTex, 600, 146, 230, 150, 0.84, 0.98);
-  lights.push({ x: 600, y: 114, radius: 96, color: "#d63333", intensity: 0.42, flicker: 0.12, phase: 2.1, kind: "shrine" });
+  // --- 3. Landmarks: Wolf Den (North, framed cleanly below top HUD) & Omen Monoliths (South) ---
+  props.push(createWolfDenProp());
+  lights.push({ x: 600, y: 140, radius: 86, color: "#e03232", intensity: 0.4, flicker: 0.14, phase: 2.1, kind: "shrine" });
 
-  const masonTex = createMasonLodgeTexture();
-  addStaticSprite(masonTex, 132, 428, 172, 162, 0.86, 0.94);
+  props.push(createOmenMonolithsProp());
+  lights.push({ x: 600, y: 660, radius: 136, color: "#9b76e8", intensity: 0.56, flicker: 0.1, phase: 1.1, kind: "shrine" });
 
-  const shadowWoodsTex = createShadowWoodsTexture();
-  addStaticSprite(shadowWoodsTex, 1068, 428, 184, 178, 0.86, 0.96);
-  lights.push({ x: 1062, y: 382, radius: 72, color: "#c4843a", intensity: 0.28, flicker: 0.1, phase: 5.0, kind: "lamp" });
+  // --- 4. SPARSE, COMPLETELY UNIQUE TREES (ONLY 7 TOTAL — ZERO COPY-PASTE WALL!) ---
+  // 1) Lightning-split pine (far top-left)
+  addStaticSprite(createLightningSplitPineTexture(), 60, 192, 124, 178, 0.9, 0.96, 0.008, 0.4);
+  // 2) Dramatic gnarled leafless dead oak + perched watching raven (north-east)
+  props.push(createGnarledDeadOakProp(848, 194));
+  // 3) Tall crooked leaning pine (far right mid)
+  addStaticSprite(createAsymmetricPineTexture(311, -1), 1142, 422, 118, 172, 0.9, 0.96, 0.012, 1.3);
+  // 4 & 5) Two distinct splintered dead stumps with grasping roots
+  addStaticSprite(createTwistedStumpTexture(2), 1074, 496, 96, 86, 0.84, 0.92);
+  addStaticSprite(createTwistedStumpTexture(3), 854, 774, 96, 86, 0.84, 0.88);
+  // 6 & 7) Just two scraggly asymmetric dark pines at varied scales behind corners
+  addStaticSprite(createAsymmetricPineTexture(521, 1), 356, 136, 118, 172, 0.9, 0.86, 0.01, 2.5);
+  addStaticSprite(createAsymmetricPineTexture(733, -1), 960, 128, 118, 172, 0.9, 0.78, 0.01, 3.8);
 
-  const omenShrineTex = createOmenShrineTexture();
-  addStaticSprite(omenShrineTex, 600, 720, 156, 126, 0.84, 0.96);
-  // Restrained eerie cold-violet spectral flame
-  const omenFlame = new Graphics()
-    .circle(0, 0, 12)
-    .fill({ color: 0x9b6ed9, alpha: 0.24 })
-    .poly([-6, 0, 0, -18, 6, 0])
-    .fill({ color: 0xb18ae6 })
-    .poly([-3, 0, 0, -10, 3, 0])
-    .fill({ color: 0xe6d4ff });
-  omenFlame.blendMode = "add";
-  omenFlame.position.set(600, 704);
-  props.push({
-    node: omenFlame,
-    sortY: 721,
-    update: (elapsed) => {
-      omenFlame.scale.set(0.94 + 0.08 * Math.sin(elapsed * 7.6), 0.92 + 0.14 * Math.sin(elapsed * 10.8));
-    },
-  });
-  lights.push({ x: 600, y: 698, radius: 112, color: "#9e7ad9", intensity: 0.44, flicker: 0.12, phase: 1.1, kind: "shrine" });
-
-  // --- 4. Just 2 distant dim iron lantern posts (removed the 6 bright plaza lamps!) ---
-  const postTex = createDimIronPostTexture();
-  const postCoords: Array<[number, number]> = [
-    [426, 232],
-    [774, 232],
-  ];
-  postCoords.forEach(([lx, ly], idx) => {
-    addStaticSprite(postTex, lx, ly, 50, 92, 0.88, 0.92);
-    lights.push({
-      x: lx + 9,
-      y: ly - 52,
-      radius: 78,
-      color: "#d9923d",
-      intensity: 0.34,
-      flicker: 0.1,
-      phase: idx * 1.9,
-      kind: "lamp",
-    });
-  });
-
-  // --- 5. Log Benches around the campfire ---
-  const benchTex = createLogBenchTexture();
-  addStaticSprite(benchTex, CX - 118, CY + 48, 68, 34, 0.65, 0.95);
-  addStaticSprite(benchTex, CX + 118, CY + 48, 68, 34, 0.65, 0.95);
-  addStaticSprite(benchTex, CX, CY + 112, 68, 34, 0.65, 0.95);
-
-  // --- 6. Weathered Fences & Craggy Boulders ---
-  const fenceTex = createFenceTexture();
+  // --- 5. Broken Wooden Fence Fragments & Moonlit Mossy Boulders ---
+  const fenceTex = createBrokenFenceTexture();
   for (const [fx, fy, sc] of [
-    [352, 246, 0.82],
-    [848, 246, 0.82],
-    [362, 628, 0.85],
-    [838, 628, 0.85],
+    [136, 368, 0.78],
+    [886, 258, 0.76],
+    [328, 720, 0.82],
   ] as const) {
-    addStaticSprite(fenceTex, fx, fy, 80, 38, 0.84, sc);
+    addStaticSprite(fenceTex, fx, fy, 74, 38, 0.84, sc);
   }
 
-  const boulderTex = createMossyBoulderTexture();
+  const boulderTex = createMoonlitBoulderTexture();
   for (const [bx, by, sc] of [
-    [486, 162, 0.9],
-    [716, 165, 0.82],
-    [225, 318, 0.85],
-    [975, 322, 0.92],
-    [215, 535, 0.82],
-    [985, 535, 0.88],
-    [510, 695, 0.78],
-    [695, 698, 0.85],
+    [438, 172, 0.85],
+    [742, 166, 0.92],
+    [82, 548, 0.95],
+    [945, 392, 0.78],
   ] as const) {
-    addStaticSprite(boulderTex, bx, by, 56, 40, 0.8, sc);
+    addStaticSprite(boulderTex, bx, by, 62, 44, 0.8, sc);
   }
-
-  // --- 7. Serious, Haunting Dark-Fantasy Woodland (Ragged Spruces + Gnarled Deadwood!) ---
-  const spruceTextures = [
-    createDarkSpruceTexture(101),
-    createDarkSpruceTexture(202),
-    createDarkSpruceTexture(303),
-    createDarkSpruceTexture(404),
-  ];
-  const deadTextures = [
-    createGnarledDeadTreeTexture(505),
-    createGnarledDeadTreeTexture(606),
-    createGnarledDeadTreeTexture(707),
-  ];
-  const rand = createRandom(8842);
-
-  const treeSpots: Array<[number, number, number, "spruce" | "dead"]> = [
-    // Top-left woods
-    [76, 118, 1.15, "spruce"],
-    [136, 94, 1.05, "dead"],
-    [188, 108, 0.96, "spruce"],
-    [64, 206, 1.12, "spruce"],
-    [120, 260, 0.98, "dead"],
-    [62, 318, 1.16, "spruce"],
-    // North forest flanking Wolf Den
-    [392, 126, 1.08, "spruce"],
-    [446, 100, 1.18, "spruce"],
-    [488, 122, 0.92, "dead"],
-    [714, 120, 0.94, "dead"],
-    [756, 98, 1.16, "spruce"],
-    [814, 126, 1.02, "spruce"],
-    // Top-right woods
-    [1046, 108, 1.1, "spruce"],
-    [1112, 102, 1.12, "dead"],
-    [1150, 194, 1.16, "spruce"],
-    [1094, 266, 0.98, "spruce"],
-    [1146, 322, 1.06, "dead"],
-    // West flank below Mason Lodge
-    [58, 520, 1.14, "spruce"],
-    [116, 566, 0.96, "dead"],
-    [74, 640, 1.18, "spruce"],
-    [134, 728, 1.1, "spruce"],
-    [78, 778, 1.2, "spruce"],
-    // East flank below Shadow Woods
-    [1144, 518, 1.12, "spruce"],
-    [1086, 566, 0.98, "dead"],
-    [1140, 646, 1.16, "spruce"],
-    [1080, 732, 1.08, "spruce"],
-    [1146, 782, 1.2, "spruce"],
-    // South forest framing Omen Shrine
-    [250, 772, 1.08, "spruce"],
-    [328, 750, 0.96, "dead"],
-    [414, 764, 1.14, "spruce"],
-    [474, 780, 0.98, "spruce"],
-    [728, 778, 1.0, "spruce"],
-    [792, 758, 1.14, "spruce"],
-    [878, 750, 0.98, "dead"],
-    [958, 776, 1.1, "spruce"],
-  ];
-
-  treeSpots.forEach(([tx, ty, sc, kind], idx) => {
-    const jx = tx + (rand() - 0.5) * 14;
-    const jy = ty + (rand() - 0.5) * 10;
-    if (kind === "dead") {
-      addStaticSprite(deadTextures[idx % deadTextures.length], jx, jy, 132, 160, 0.9, sc, 0.006, idx * 0.9);
-    } else {
-      addStaticSprite(spruceTextures[idx % spruceTextures.length], jx, jy, 124, 174, 0.9, sc, 0.012, idx * 0.7);
-    }
-  });
 
   return { props, lights, chimneys };
 };

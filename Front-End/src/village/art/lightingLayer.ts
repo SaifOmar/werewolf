@@ -39,7 +39,7 @@ export const createLightingSystem = (
   const root = new Container();
   const rand = createRandom(6120);
 
-  // 1. Real-time Multiply Darkness Lightmap (True oppressive night!)
+  // 1. Real-time Multiply Lightmap: Readable Cool Moonlit Blue-Slate Night (70% cool / 30% warm!)
   const lightCanvas = document.createElement("canvas");
   lightCanvas.width = LM_W;
   lightCanvas.height = LM_H;
@@ -51,12 +51,12 @@ export const createLightingSystem = (
   lightSprite.blendMode = "multiply";
   root.addChild(lightSprite);
 
-  // 2. Soft warm dawn wash (only visible in Discussion / Results)
+  // 2. Soft warm dawn wash (for Discussion / Results)
   const dawnTex = bakeCanvasTexture(300, 210, 1, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w * 0.85, h);
-    g.addColorStop(0, "rgba(235, 185, 128, 0.26)");
-    g.addColorStop(0.55, "rgba(210, 145, 86, 0.12)");
-    g.addColorStop(1, "rgba(120, 95, 130, 0.03)");
+    g.addColorStop(0, "rgba(238, 192, 134, 0.26)");
+    g.addColorStop(0.55, "rgba(214, 150, 90, 0.12)");
+    g.addColorStop(1, "rgba(120, 100, 138, 0.03)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
@@ -67,29 +67,48 @@ export const createLightingSystem = (
   dawnSprite.alpha = 0;
   root.addChild(dawnSprite);
 
-  // 3. Subtle dark chimney smoke wisps (NO white snow-like ground fog!)
+  // 3. Thin curling chimney smoke
   const smokeLayer = new Container();
   const smokePuffs = chimneys.flatMap((ch) =>
     Array.from({ length: 4 }, (_, i) => {
-      const g = new Graphics().circle(0, 0, 7.5).fill({ color: 0x3b404c, alpha: 0.28 });
+      const g = new Graphics().circle(0, 0, 6.5).fill({ color: 0x4b5769, alpha: 0.24 });
       smokeLayer.addChild(g);
-      return { g, originX: ch.x, originY: ch.y, phase: i * 0.25 + rand() * 0.15, speed: 0.15 + rand() * 0.06 };
+      return { g, originX: ch.x, originY: ch.y, phase: i * 0.25 + rand() * 0.15, speed: 0.14 + rand() * 0.05 };
     }),
   );
   root.addChild(smokeLayer);
 
-  // 4. Sparse dim floating ash/ember motes drifting from the bonfire (NOT bright fairy sparkles!)
-  const moteLayer = new Container();
-  const motes = Array.from({ length: 14 }, () => {
-    const angle = rand() * Math.PI * 2;
-    const dist = 70 + rand() * 260;
-    const bx = VILLAGE_WORLD.CENTER_X + Math.cos(angle) * dist;
-    const by = VILLAGE_WORLD.CENTER_Y + Math.sin(angle) * dist * 0.68;
+  // 4. Touch of horror: a few dark nocturnal moths fluttering near the firelight edge + drifting ember ash!
+  const mothLayer = new Container();
+  const moths = Array.from({ length: 5 }, (_, i) => {
     const g = new Graphics()
-      .circle(0, 0, 4)
-      .fill({ color: 0xe68b38, alpha: 0.14 })
-      .circle(0, 0, 1.4)
-      .fill({ color: 0xffc878, alpha: 0.72 });
+      .poly([0, 0, -4.5, -2.2, -3.5, 2.2])
+      .fill({ color: 0x1a1e28 })
+      .poly([0, 0, 4.5, -2.2, 3.5, 2.2])
+      .fill({ color: 0x1a1e28 });
+    mothLayer.addChild(g);
+    return {
+      g,
+      angle: (i / 5) * Math.PI * 2,
+      radius: 82 + rand() * 58,
+      speed: 0.55 + rand() * 0.45,
+      phase: rand() * Math.PI * 2,
+    };
+  });
+  root.addChild(mothLayer);
+
+  // 5. Sparse warm drifting bonfire ash motes
+  const moteLayer = new Container();
+  const motes = Array.from({ length: 12 }, () => {
+    const angle = rand() * Math.PI * 2;
+    const dist = 55 + rand() * 210;
+    const bx = VILLAGE_WORLD.CENTER_X + Math.cos(angle) * dist;
+    const by = VILLAGE_WORLD.CENTER_Y + Math.sin(angle) * dist * 0.65;
+    const g = new Graphics()
+      .circle(0, 0, 3.6)
+      .fill({ color: 0xeb923c, alpha: 0.14 })
+      .circle(0, 0, 1.3)
+      .fill({ color: 0xffd284, alpha: 0.72 });
     g.blendMode = "add";
     moteLayer.addChild(g);
     return {
@@ -97,20 +116,19 @@ export const createLightingSystem = (
       bx,
       by,
       phase: rand() * Math.PI * 2,
-      rx: 12 + rand() * 20,
-      ry: 10 + rand() * 16,
-      speed: 0.45 + rand() * 0.6,
+      rx: 12 + rand() * 18,
+      ry: 9 + rand() * 14,
+      speed: 0.45 + rand() * 0.55,
     };
   });
   root.addChild(moteLayer);
 
-  // 5. Deep gothic night vignette framing the forest perimeter into darkness
+  // 6. Restrained horror edge vignette (NEVER crushes buildings/puddles/den into black!)
   const vignetteTex = bakeCanvasTexture(400, 280, 1, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.22, w * 0.5, h * 0.5, w * 0.62);
-    g.addColorStop(0, "rgba(4, 4, 8, 0)");
-    g.addColorStop(0.58, "rgba(4, 4, 9, 0.24)");
-    g.addColorStop(0.84, "rgba(3, 3, 8, 0.58)");
-    g.addColorStop(1, "rgba(2, 2, 6, 0.84)");
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.34, w * 0.5, h * 0.5, w * 0.64);
+    g.addColorStop(0, "rgba(6, 9, 14, 0)");
+    g.addColorStop(0.72, "rgba(6, 9, 14, 0.14)");
+    g.addColorStop(1, "rgba(5, 7, 13, 0.54)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
@@ -134,8 +152,8 @@ export const createLightingSystem = (
     const [r, g, b] = parseHexRgb(color);
     const grad = ctx.createRadialGradient(lx, ly, lr * 0.05, lx, ly, lr);
     grad.addColorStop(0, `rgba(${r},${g},${b},${Math.min(1, alpha)})`);
-    grad.addColorStop(0.38, `rgba(${r},${g},${b},${Math.min(1, alpha * 0.48)})`);
-    grad.addColorStop(0.72, `rgba(${r},${g},${b},${Math.min(1, alpha * 0.14)})`);
+    grad.addColorStop(0.4, `rgba(${r},${g},${b},${Math.min(1, alpha * 0.48)})`);
+    grad.addColorStop(0.74, `rgba(${r},${g},${b},${Math.min(1, alpha * 0.15)})`);
     grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -155,18 +173,23 @@ export const createLightingSystem = (
     frameCounter += 1;
 
     if (lightCtx && (frameCounter === 1 || frameCounter % 2 === 0)) {
-      // TRUE DARK NIGHT in waiting mode (~64,70,84 ambient -> deep moody night outside firelight!)
-      const ambR = Math.round(lerp(lerp(62, 218, dayT), 24, nightT));
-      const ambG = Math.round(lerp(lerp(68, 208, dayT), 28, nightT));
-      const ambB = Math.round(lerp(lerp(82, 196, dayT), 44, nightT));
+      // Balanced readable cool moonlit blue-slate night (~108, 126, 152) — outer village stays crisp & eerie!
+      const ambR = Math.round(lerp(lerp(106, 224, dayT), 36, nightT));
+      const ambG = Math.round(lerp(lerp(124, 214, dayT), 44, nightT));
+      const ambB = Math.round(lerp(lerp(152, 202, dayT), 68, nightT));
 
       lightCtx.globalCompositeOperation = "source-over";
-      lightCtx.fillStyle = `rgb(${ambR},${ambG},${ambB})`;
+      // Subtle off-screen upper-left cool moonlight falloff gradient across the village!
+      const moonGrad = lightCtx.createLinearGradient(0, 0, LM_W, LM_H);
+      moonGrad.addColorStop(0, `rgb(${Math.min(255, ambR + 24)},${Math.min(255, ambG + 28)},${Math.min(255, ambB + 32)})`);
+      moonGrad.addColorStop(0.55, `rgb(${ambR},${ambG},${ambB})`);
+      moonGrad.addColorStop(1, `rgb(${Math.max(18, ambR - 22)},${Math.max(22, ambG - 22)},${Math.max(30, ambB - 24)})`);
+      lightCtx.fillStyle = moonGrad;
       lightCtx.fillRect(0, 0, LM_W, LM_H);
 
       lightCtx.globalCompositeOperation = "lighter";
 
-      const staticStrength = lerp(1, 0.32, dayT);
+      const staticStrength = lerp(1, 0.34, dayT);
       for (const l of staticLights) {
         const flick =
           l.flicker && l.flicker > 0
@@ -190,16 +213,29 @@ export const createLightingSystem = (
     }
 
     dawnSprite.alpha = dayT * 0.48;
-    vignetteSprite.alpha = lerp(0.95, 0.48, dayT);
+    vignetteSprite.alpha = lerp(0.85, 0.42, dayT);
 
     smokePuffs.forEach((p) => {
       const t = (elapsedSec * p.speed + p.phase) % 1;
-      p.g.position.set(p.originX + t * 22 + Math.sin(t * 5 + p.phase * 8) * 5, p.originY - t * 54);
-      p.g.scale.set(0.65 + t * 1.5);
-      p.g.alpha = Math.sin(t * Math.PI) * lerp(0.32, 0.15, nightT);
+      p.g.position.set(p.originX + t * 22 + Math.sin(t * 5 + p.phase * 8) * 5, p.originY - t * 50);
+      p.g.scale.set(0.6 + t * 1.4);
+      p.g.alpha = Math.sin(t * Math.PI) * lerp(0.28, 0.12, nightT);
     });
 
-    const moteAlpha = lerp(0.75, 0.08, dayT);
+    // Fluttering nocturnal moths circling dimly around the firelight halo
+    const mothAlpha = lerp(0.65, 0.05, dayT);
+    moths.forEach((m) => {
+      const a = m.angle + elapsedSec * m.speed;
+      const r = m.radius + Math.sin(elapsedSec * 1.9 + m.phase) * 16;
+      m.g.position.set(
+        VILLAGE_WORLD.CENTER_X + Math.cos(a) * r,
+        VILLAGE_WORLD.CENTER_Y - 10 + Math.sin(a) * r * 0.58 + Math.sin(elapsedSec * 6 + m.phase) * 4,
+      );
+      m.g.scale.set(0.6 + 0.4 * Math.abs(Math.sin(elapsedSec * 22 + m.phase)), 1);
+      m.g.alpha = mothAlpha;
+    });
+
+    const moteAlpha = lerp(0.72, 0.08, dayT);
     motes.forEach((m) => {
       const t = elapsedSec * m.speed + m.phase;
       m.g.position.set(m.bx + Math.cos(t) * m.rx, m.by + Math.sin(t * 1.3) * m.ry - (Math.sin(t * 0.5) + 1) * 6);

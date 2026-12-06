@@ -4,41 +4,42 @@ import { useGameStore, type PlayerInfo } from "../store/gameStore";
 import { villageEvents } from "../village/villageEvents";
 import WaitingRoom from "./WaitingRoom";
 
+// Spread-out 7-player Waiting Room showcase matching Turn 2's airy composition (Mona & Lina unready -> 2 NOT READY!)
 const DEMO_PLAYERS: PlayerInfo[] = [
-  { id: "p-host-01", name: "Saif", isReady: true, isHost: true, hasConfirmedRole: false, hasVoted: false, ping: 32, isConnected: true },
-  { id: "p-ally-02", name: "Nour", isReady: true, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 48, isConnected: true },
-  { id: "p-ally-03", name: "Omar", isReady: true, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 64, isConnected: true },
-  { id: "p-ally-04", name: "Lina", isReady: false, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 41, isConnected: true },
-  { id: "p-ally-05", name: "Ziad", isReady: true, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 78, isConnected: true },
-  { id: "p-ally-06", name: "Mona", isReady: false, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 55, isConnected: true },
-  { id: "p-ally-07", name: "Kareem", isReady: true, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 39, isConnected: true },
+  { id: "p-saif-0", name: "Saif", isReady: true, isHost: true, hasConfirmedRole: false, hasVoted: false, ping: 32, isConnected: true },
+  { id: "p-nour-1", name: "Nour", isReady: true, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 48, isConnected: true },
+  { id: "p-kareem-2", name: "Kareem", isReady: true, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 64, isConnected: true },
+  { id: "p-omar-3", name: "Omar", isReady: true, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 41, isConnected: true },
+  { id: "p-ziad-4", name: "Ziad", isReady: true, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 78, isConnected: true },
+  { id: "p-mona-5", name: "Mona", isReady: false, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 55, isConnected: true },
+  { id: "p-lina-6", name: "Lina", isReady: false, isHost: false, hasConfirmedRole: false, hasVoted: false, ping: 39, isConnected: true },
 ];
 
 const INITIAL_POSITIONS: Record<string, VillagePosition> = {
-  "p-host-01": { x: 545, y: 492, facing: "right", moving: false },
-  "p-ally-02": { x: 446, y: 376, facing: "right", moving: false },
-  "p-ally-03": { x: 742, y: 382, facing: "left", moving: false },
-  "p-ally-04": { x: 684, y: 505, facing: "left", moving: true },
-  "p-ally-05": { x: 472, y: 552, facing: "right", moving: false },
-  "p-ally-06": { x: 760, y: 478, facing: "left", moving: true },
-  "p-ally-07": { x: 604, y: 266, facing: "right", moving: false },
+  "p-saif-0": { x: 446, y: 318, facing: "right", moving: false },
+  "p-nour-1": { x: 332, y: 446, facing: "right", moving: false },
+  "p-omar-3": { x: 448, y: 562, facing: "right", moving: false },
+  "p-kareem-2": { x: 758, y: 318, facing: "left", moving: false },
+  "p-ziad-4": { x: 756, y: 562, facing: "left", moving: false },
+  "p-mona-5": { x: 874, y: 442, facing: "left", moving: false },
+  "p-lina-6": { x: 882, y: 586, facing: "left", moving: false },
 };
 
 const BOT_WAYPOINTS: Record<string, Array<{ x: number; y: number }>> = {
-  "p-ally-04": [
-    { x: 684, y: 505 },
-    { x: 735, y: 440 },
-    { x: 655, y: 540 },
+  "p-mona-5": [
+    { x: 874, y: 442 },
+    { x: 836, y: 386 },
+    { x: 896, y: 478 },
   ],
-  "p-ally-06": [
-    { x: 760, y: 478 },
-    { x: 690, y: 345 },
-    { x: 810, y: 415 },
+  "p-lina-6": [
+    { x: 882, y: 586 },
+    { x: 822, y: 526 },
+    { x: 892, y: 604 },
   ],
-  "p-ally-02": [
-    { x: 446, y: 376 },
-    { x: 412, y: 445 },
-    { x: 486, y: 340 },
+  "p-omar-3": [
+    { x: 448, y: 562 },
+    { x: 398, y: 520 },
+    { x: 476, y: 586 },
   ],
 };
 
@@ -50,7 +51,7 @@ function ArtPreview() {
 
     useGameStore.setState({
       gameCode: "MOON77",
-      playerId: "p-host-01",
+      playerId: "p-saif-0",
       playerName: "Saif",
       isHost: true,
       phase: "waiting",
@@ -63,15 +64,13 @@ function ArtPreview() {
       villageEvents.emitState(INITIAL_POSITIONS);
     }, 80);
 
-    // Fire showcase emotes shortly after mount so emotes are visible live & in captures
+    // Pop signature HOWL emote beside Nour shortly after mount
     const emoteTimer1 = window.setTimeout(() => {
-      villageEvents.emitEmote({ playerId: "p-ally-02", emote: "wave", sentAt: Date.now() });
-      villageEvents.emitEmote({ playerId: "p-ally-03", emote: "sus", sentAt: Date.now() });
+      villageEvents.emitEmote({ playerId: "p-nour-1", emote: "howl", sentAt: Date.now() });
     }, 450);
 
-    // Gentle bot stroll + occasional emotes so the Waiting Room feels alive!
     let step = 0;
-    const emotes: VillageEmote[] = ["wave", "sus", "howl", "point", "sweat"];
+    const emotes: VillageEmote[] = ["howl", "sus", "wave", "point", "sweat"];
     const strollInterval = window.setInterval(() => {
       step += 1;
       for (const [id, pts] of Object.entries(BOT_WAYPOINTS)) {
@@ -86,11 +85,11 @@ function ArtPreview() {
         });
       }
       if (step % 2 === 0) {
-        const botIds = ["p-ally-02", "p-ally-03", "p-ally-05", "p-ally-07"];
+        const botIds = ["p-nour-1", "p-kareem-2", "p-ziad-4", "p-omar-3"];
         const chosen = botIds[step % botIds.length];
         villageEvents.emitEmote({ playerId: chosen, emote: emotes[step % emotes.length], sentAt: Date.now() });
       }
-    }, 2400);
+    }, 2600);
 
     return () => {
       window.clearTimeout(emitTimer);
