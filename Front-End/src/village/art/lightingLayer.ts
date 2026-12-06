@@ -22,7 +22,7 @@ export interface LightingSystemHandle {
   ) => void;
 }
 
-const LM_SCALE = 0.25; // 300x210 lightmap upscaled with smooth linear filtering
+const LM_SCALE = 0.25;
 const LM_W = Math.round(VILLAGE_WORLD.WIDTH * LM_SCALE);
 const LM_H = Math.round(VILLAGE_WORLD.HEIGHT * LM_SCALE);
 
@@ -39,7 +39,7 @@ export const createLightingSystem = (
   const root = new Container();
   const rand = createRandom(6120);
 
-  // 1. Real-time Multiply Lightmap Canvas -> Pixi Texture
+  // 1. Real-time Multiply Darkness Lightmap (True oppressive night!)
   const lightCanvas = document.createElement("canvas");
   lightCanvas.width = LM_W;
   lightCanvas.height = LM_H;
@@ -51,12 +51,12 @@ export const createLightingSystem = (
   lightSprite.blendMode = "multiply";
   root.addChild(lightSprite);
 
-  // 2. Soft additive warm-dawn wash (for Discussion / Results)
+  // 2. Soft warm dawn wash (only visible in Discussion / Results)
   const dawnTex = bakeCanvasTexture(300, 210, 1, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w * 0.85, h);
-    g.addColorStop(0, "rgba(255, 214, 150, 0.32)");
-    g.addColorStop(0.55, "rgba(255, 176, 102, 0.14)");
-    g.addColorStop(1, "rgba(180, 130, 190, 0.04)");
+    g.addColorStop(0, "rgba(235, 185, 128, 0.26)");
+    g.addColorStop(0.55, "rgba(210, 145, 86, 0.12)");
+    g.addColorStop(1, "rgba(120, 95, 130, 0.03)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
@@ -67,76 +67,50 @@ export const createLightingSystem = (
   dawnSprite.alpha = 0;
   root.addChild(dawnSprite);
 
-  // 3. Drifting translucent forest mist ribbons
-  const mistTex = bakeCanvasTexture(280, 90, 1, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.48);
-    g.addColorStop(0, "rgba(148, 178, 224, 0.22)");
-    g.addColorStop(0.55, "rgba(118, 148, 198, 0.1)");
-    g.addColorStop(1, "rgba(118, 148, 198, 0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  });
-
-  const mistLayer = new Container();
-  const mistWisps = [
-    { x: 180, y: 180, sx: 1.5, sy: 1.1, speed: 9, phase: 0.2 },
-    { x: 960, y: 210, sx: 1.4, sy: 1.0, speed: -7.5, phase: 1.8 },
-    { x: 150, y: 690, sx: 1.6, sy: 1.2, speed: 8, phase: 3.1 },
-    { x: 1010, y: 680, sx: 1.5, sy: 1.1, speed: -8.5, phase: 4.5 },
-    { x: 600, y: 120, sx: 1.7, sy: 0.9, speed: 6, phase: 2.2 },
-  ].map((cfg) => {
-    const s = new Sprite(mistTex);
-    s.anchor.set(0.5);
-    s.scale.set(cfg.sx, cfg.sy);
-    s.position.set(cfg.x, cfg.y);
-    mistLayer.addChild(s);
-    return { s, ...cfg };
-  });
-  root.addChild(mistLayer);
-
-  // 4. Chimney smoke puffs curling into the twilight sky
+  // 3. Subtle dark chimney smoke wisps (NO white snow-like ground fog!)
   const smokeLayer = new Container();
   const smokePuffs = chimneys.flatMap((ch) =>
     Array.from({ length: 4 }, (_, i) => {
-      const g = new Graphics().circle(0, 0, 8).fill({ color: 0xbac4d9, alpha: 0.22 });
+      const g = new Graphics().circle(0, 0, 7.5).fill({ color: 0x3b404c, alpha: 0.28 });
       smokeLayer.addChild(g);
-      return { g, originX: ch.x, originY: ch.y, phase: i * 0.25 + rand() * 0.15, speed: 0.16 + rand() * 0.06 };
+      return { g, originX: ch.x, originY: ch.y, phase: i * 0.25 + rand() * 0.15, speed: 0.15 + rand() * 0.06 };
     }),
   );
   root.addChild(smokeLayer);
 
-  // 5. Golden Twilight Fireflies weaving near the clearing edge
-  const fireflyLayer = new Container();
-  const fireflies = Array.from({ length: 24 }, () => {
+  // 4. Sparse dim floating ash/ember motes drifting from the bonfire (NOT bright fairy sparkles!)
+  const moteLayer = new Container();
+  const motes = Array.from({ length: 14 }, () => {
     const angle = rand() * Math.PI * 2;
-    const dist = 240 + rand() * 320;
+    const dist = 70 + rand() * 260;
     const bx = VILLAGE_WORLD.CENTER_X + Math.cos(angle) * dist;
     const by = VILLAGE_WORLD.CENTER_Y + Math.sin(angle) * dist * 0.68;
     const g = new Graphics()
-      .circle(0, 0, 6.5)
-      .fill({ color: 0xffe484, alpha: 0.22 })
-      .circle(0, 0, 2.2)
-      .fill({ color: 0xfff7cc, alpha: 0.95 });
+      .circle(0, 0, 4)
+      .fill({ color: 0xe68b38, alpha: 0.14 })
+      .circle(0, 0, 1.4)
+      .fill({ color: 0xffc878, alpha: 0.72 });
     g.blendMode = "add";
-    fireflyLayer.addChild(g);
+    moteLayer.addChild(g);
     return {
       g,
       bx,
       by,
       phase: rand() * Math.PI * 2,
-      rx: 14 + rand() * 24,
-      ry: 10 + rand() * 18,
-      speed: 0.6 + rand() * 0.85,
+      rx: 12 + rand() * 20,
+      ry: 10 + rand() * 16,
+      speed: 0.45 + rand() * 0.6,
     };
   });
-  root.addChild(fireflyLayer);
+  root.addChild(moteLayer);
 
-  // 6. Soft cinematic edge vignette (single smooth gradient sprite — zero harsh rings!)
+  // 5. Deep gothic night vignette framing the forest perimeter into darkness
   const vignetteTex = bakeCanvasTexture(400, 280, 1, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.28, w * 0.5, h * 0.5, w * 0.62);
-    g.addColorStop(0, "rgba(8, 6, 16, 0)");
-    g.addColorStop(0.68, "rgba(8, 6, 16, 0.12)");
-    g.addColorStop(1, "rgba(6, 5, 14, 0.56)");
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.22, w * 0.5, h * 0.5, w * 0.62);
+    g.addColorStop(0, "rgba(4, 4, 8, 0)");
+    g.addColorStop(0.58, "rgba(4, 4, 9, 0.24)");
+    g.addColorStop(0.84, "rgba(3, 3, 8, 0.58)");
+    g.addColorStop(1, "rgba(2, 2, 6, 0.84)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });
@@ -158,10 +132,10 @@ export const createLightingSystem = (
     const ly = y * LM_SCALE;
     const lr = radius * LM_SCALE;
     const [r, g, b] = parseHexRgb(color);
-    const grad = ctx.createRadialGradient(lx, ly, lr * 0.06, lx, ly, lr);
+    const grad = ctx.createRadialGradient(lx, ly, lr * 0.05, lx, ly, lr);
     grad.addColorStop(0, `rgba(${r},${g},${b},${Math.min(1, alpha)})`);
-    grad.addColorStop(0.42, `rgba(${r},${g},${b},${Math.min(1, alpha * 0.52)})`);
-    grad.addColorStop(0.76, `rgba(${r},${g},${b},${Math.min(1, alpha * 0.18)})`);
+    grad.addColorStop(0.38, `rgba(${r},${g},${b},${Math.min(1, alpha * 0.48)})`);
+    grad.addColorStop(0.72, `rgba(${r},${g},${b},${Math.min(1, alpha * 0.14)})`);
     grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -180,28 +154,26 @@ export const createLightingSystem = (
   ): void => {
     frameCounter += 1;
 
-    // Redraw multiply lightmap every 2 frames (30Hz lighting update is visually seamless & silky fast)
     if (lightCtx && (frameCounter === 1 || frameCounter % 2 === 0)) {
-      // Ambient color: Waiting (cozy twilight blue-violet) -> Day (warm bright cream) / Night (deep midnight indigo)
-      const ambR = Math.round(lerp(lerp(118, 232, dayT), 42, nightT));
-      const ambG = Math.round(lerp(lerp(132, 224, dayT), 50, nightT));
-      const ambB = Math.round(lerp(lerp(178, 212, dayT), 88, nightT));
+      // TRUE DARK NIGHT in waiting mode (~64,70,84 ambient -> deep moody night outside firelight!)
+      const ambR = Math.round(lerp(lerp(62, 218, dayT), 24, nightT));
+      const ambG = Math.round(lerp(lerp(68, 208, dayT), 28, nightT));
+      const ambB = Math.round(lerp(lerp(82, 196, dayT), 44, nightT));
 
       lightCtx.globalCompositeOperation = "source-over";
       lightCtx.fillStyle = `rgb(${ambR},${ambG},${ambB})`;
       lightCtx.fillRect(0, 0, LM_W, LM_H);
 
-      // Punch warm light pools out of the twilight/night shadow!
       lightCtx.globalCompositeOperation = "lighter";
 
-      const staticStrength = lerp(1, 0.35, dayT);
+      const staticStrength = lerp(1, 0.32, dayT);
       for (const l of staticLights) {
         const flick =
           l.flicker && l.flicker > 0
             ? 1 +
               l.flicker *
-                (0.6 * Math.sin(elapsedSec * 7.8 + (l.phase ?? 0)) +
-                  0.4 * Math.sin(elapsedSec * 14.2 + (l.phase ?? 0) * 1.7))
+                (0.6 * Math.sin(elapsedSec * 8.2 + (l.phase ?? 0)) +
+                  0.4 * Math.sin(elapsedSec * 14.8 + (l.phase ?? 0) * 1.7))
             : 1;
         let nightDim = 1;
         if (nightT > 0.01) {
@@ -211,38 +183,28 @@ export const createLightingSystem = (
       }
 
       for (const dl of dynamicLights) {
-        stampLight(lightCtx, dl.x, dl.y, dl.radius, dl.color, dl.intensity * lerp(1, 0.3, dayT));
+        stampLight(lightCtx, dl.x, dl.y, dl.radius, dl.color, dl.intensity * lerp(1, 0.28, dayT));
       }
 
       lightTex.source.update();
     }
 
-    dawnSprite.alpha = dayT * 0.55;
-    vignetteSprite.alpha = lerp(0.9, 0.45, dayT);
+    dawnSprite.alpha = dayT * 0.48;
+    vignetteSprite.alpha = lerp(0.95, 0.48, dayT);
 
-    // Animate forest mist
-    const mistAlpha = lerp(0.58, 0.14, dayT) + nightT * 0.28;
-    mistWisps.forEach((m) => {
-      m.s.x = m.x + Math.sin(elapsedSec * 0.24 + m.phase) * 34;
-      m.s.y = m.y + Math.cos(elapsedSec * 0.18 + m.phase) * 8;
-      m.s.alpha = mistAlpha * (0.7 + 0.3 * Math.sin(elapsedSec * 0.5 + m.phase));
-    });
-
-    // Animate chimney smoke
     smokePuffs.forEach((p) => {
       const t = (elapsedSec * p.speed + p.phase) % 1;
-      p.g.position.set(p.originX + t * 24 + Math.sin(t * 5 + p.phase * 8) * 5, p.originY - t * 56);
-      p.g.scale.set(0.65 + t * 1.55);
-      p.g.alpha = Math.sin(t * Math.PI) * lerp(0.35, 0.15, nightT);
+      p.g.position.set(p.originX + t * 22 + Math.sin(t * 5 + p.phase * 8) * 5, p.originY - t * 54);
+      p.g.scale.set(0.65 + t * 1.5);
+      p.g.alpha = Math.sin(t * Math.PI) * lerp(0.32, 0.15, nightT);
     });
 
-    // Animate fireflies
-    const flyAlpha = lerp(0.92, 0.1, dayT);
-    fireflies.forEach((f) => {
-      const t = elapsedSec * f.speed + f.phase;
-      f.g.position.set(f.bx + Math.cos(t) * f.rx, f.by + Math.sin(t * 1.35) * f.ry);
-      const blink = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + f.phase), 2);
-      f.g.alpha = flyAlpha * blink;
+    const moteAlpha = lerp(0.75, 0.08, dayT);
+    motes.forEach((m) => {
+      const t = elapsedSec * m.speed + m.phase;
+      m.g.position.set(m.bx + Math.cos(t) * m.rx, m.by + Math.sin(t * 1.3) * m.ry - (Math.sin(t * 0.5) + 1) * 6);
+      const blink = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.2 + m.phase), 2);
+      m.g.alpha = moteAlpha * blink;
     });
   };
 

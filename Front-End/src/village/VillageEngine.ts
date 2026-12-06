@@ -604,9 +604,9 @@ export class VillageEngine {
         dynamicLights.push({
           x: px,
           y: py - 14,
-          radius: this.mode === "night" ? 185 : isLocal ? 120 : 88,
-          color: "#ffcf73",
-          intensity: this.mode === "night" ? 0.92 : isLocal ? 0.56 : 0.36,
+          radius: this.mode === "night" ? 185 : isLocal ? 92 : 64,
+          color: "#e89e48",
+          intensity: this.mode === "night" ? 0.9 : isLocal ? 0.34 : 0.2,
         });
       }
     }

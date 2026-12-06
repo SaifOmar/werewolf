@@ -7,7 +7,7 @@ const CY = VILLAGE_WORLD.CENTER_Y;
 const RX = VILLAGE_WORLD.WALK_RADIUS_X;
 const RY = VILLAGE_WORLD.WALK_RADIUS_Y;
 
-const drawRoundedPoly = (ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, radius = 4): void => {
+const drawRoundedPoly = (ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, radius = 3.5): void => {
   if (pts.length < 3) return;
   ctx.beginPath();
   for (let i = 0; i < pts.length; i += 1) {
@@ -45,58 +45,55 @@ const drawDirtPath = (
 ): void => {
   ctx.save();
   ctx.lineCap = "round";
-  // Outer grassy dirt edge
-  ctx.strokeStyle = "rgba(38, 42, 34, 0.85)";
-  ctx.lineWidth = width + 16;
+
+  // Dark damp mud border
+  ctx.strokeStyle = "rgba(18, 17, 16, 0.85)";
+  ctx.lineWidth = width + 14;
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.quadraticCurveTo(cx, cy, x1, y1);
   ctx.stroke();
 
-  // Warm packed earth
-  ctx.strokeStyle = "#4b3e33";
+  // Packed wet earth
+  ctx.strokeStyle = "#2b241f";
   ctx.lineWidth = width;
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.quadraticCurveTo(cx, cy, x1, y1);
   ctx.stroke();
 
-  // Lighter worn center trail
-  ctx.strokeStyle = "rgba(106, 88, 69, 0.58)";
-  ctx.lineWidth = width * 0.52;
+  // Worn inner earth track
+  ctx.strokeStyle = "rgba(64, 54, 46, 0.55)";
+  ctx.lineWidth = width * 0.5;
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.quadraticCurveTo(cx, cy, x1, y1);
   ctx.stroke();
 
-  // Stepping stones along path
-  const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 26);
+  // Weathered slate stepping stones
+  const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 28);
   for (let i = 1; i < steps; i += 1) {
     const t = i / steps;
     const inv = 1 - t;
-    const px = inv * inv * x0 + 2 * inv * t * cx + t * t * x1 + (random() - 0.5) * width * 0.38;
-    const py = inv * inv * y0 + 2 * inv * t * cy + t * t * y1 + (random() - 0.5) * width * 0.25;
-    const sw = 7 + random() * 8;
-    const sh = 4 + random() * 4;
+    const px = inv * inv * x0 + 2 * inv * t * cx + t * t * x1 + (random() - 0.5) * width * 0.34;
+    const py = inv * inv * y0 + 2 * inv * t * cy + t * t * y1 + (random() - 0.5) * width * 0.22;
+    const sw = 7 + random() * 7;
+    const sh = 4 + random() * 3.5;
     const rot = (random() - 0.5) * 0.7;
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(rot);
-    ctx.fillStyle = "rgba(18, 14, 22, 0.45)";
+    ctx.fillStyle = "rgba(8, 7, 10, 0.55)";
     ctx.beginPath();
     ctx.ellipse(1, 2, sw, sh, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = random() > 0.4 ? "#675c54" : "#564d47";
-    ctx.strokeStyle = "rgba(22, 17, 28, 0.7)";
+    ctx.fillStyle = random() > 0.45 ? "#443e3d" : "#383333";
+    ctx.strokeStyle = "rgba(12, 10, 14, 0.8)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.ellipse(0, 0, sw, sh, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "rgba(180, 165, 148, 0.22)";
-    ctx.beginPath();
-    ctx.ellipse(-sw * 0.22, -sh * 0.25, sw * 0.45, sh * 0.35, 0, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
   }
   ctx.restore();
@@ -110,32 +107,31 @@ export interface GroundVisual {
 export const buildTexturedGround = (): GroundVisual => {
   const root = new Container();
 
-  // Bake at 1.75x resolution (2100x1470) for crisp retina cobbles without slow startup
   const groundTex = bakeCanvasTexture(VILLAGE_WORLD.WIDTH, VILLAGE_WORLD.HEIGHT, 1.75, (ctx, w, h) => {
     const rand = createRandom(2026);
     const noise = createNoise2D(909);
 
-    // 1. Deep lush twilight meadow base gradient
-    const bgGrad = ctx.createRadialGradient(CX, CY, 80, CX, CY, 780);
-    bgGrad.addColorStop(0, "#2b423a");
-    bgGrad.addColorStop(0.5, "#1f3434");
-    bgGrad.addColorStop(0.82, "#15252b");
-    bgGrad.addColorStop(1, "#0d171e");
+    // 1. Deep dark damp nocturnal forest floor (NO white snow, NO bright green meadow)
+    const bgGrad = ctx.createRadialGradient(CX, CY, 70, CX, CY, 790);
+    bgGrad.addColorStop(0, "#24221f");
+    bgGrad.addColorStop(0.45, "#191c1b");
+    bgGrad.addColorStop(0.78, "#111516");
+    bgGrad.addColorStop(1, "#090b0e");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Painterly moss & grass patches across forest floor
-    for (let i = 0; i < 480; i += 1) {
+    // 2. Subtle organic damp soil & withered pine-needle patches
+    for (let i = 0; i < 420; i += 1) {
       const px = rand() * w;
       const py = rand() * h;
-      const n = fbm2D(noise, px * 0.008, py * 0.008, 3);
-      const r = 18 + rand() * 54;
+      const n = fbm2D(noise, px * 0.009, py * 0.009, 3);
+      const r = 20 + rand() * 56;
       const color =
-        n > 0.6
-          ? "rgba(62, 92, 71, 0.26)"
+        n > 0.62
+          ? "rgba(38, 44, 38, 0.28)"
           : n > 0.42
-            ? "rgba(38, 66, 58, 0.28)"
-            : "rgba(18, 30, 42, 0.32)";
+            ? "rgba(28, 25, 22, 0.34)"
+            : "rgba(10, 12, 16, 0.38)";
       const g = ctx.createRadialGradient(px, py, 2, px, py, r);
       g.addColorStop(0, color);
       g.addColorStop(1, "rgba(0,0,0,0)");
@@ -145,55 +141,54 @@ export const buildTexturedGround = (): GroundVisual => {
       ctx.fill();
     }
 
-    // 3. Organic clearing earth border (slightly wobbly oval, NOT a sterile math circle)
+    // 3. Organic damp earth clearing border
     const clearingPts: Array<[number, number]> = [];
     const segs = 48;
     for (let i = 0; i < segs; i += 1) {
       const a = (i / segs) * Math.PI * 2;
       const wobble = 1 + (fbm2D(noise, Math.cos(a) * 2.4 + 4, Math.sin(a) * 2.4 + 4, 2) - 0.5) * 0.12;
-      clearingPts.push([CX + Math.cos(a) * (RX + 38) * wobble, CY + Math.sin(a) * (RY + 32) * wobble]);
+      clearingPts.push([CX + Math.cos(a) * (RX + 36) * wobble, CY + Math.sin(a) * (RY + 30) * wobble]);
     }
     ctx.save();
-    drawRoundedPoly(ctx, clearingPts, 28);
-    const earthGrad = ctx.createRadialGradient(CX, CY, 60, CX, CY, RX + 60);
-    earthGrad.addColorStop(0, "#5c4a3a");
-    earthGrad.addColorStop(0.65, "#46392f");
-    earthGrad.addColorStop(0.92, "#352d28");
-    earthGrad.addColorStop(1, "#252926");
+    drawRoundedPoly(ctx, clearingPts, 26);
+    const earthGrad = ctx.createRadialGradient(CX, CY, 50, CX, CY, RX + 55);
+    earthGrad.addColorStop(0, "#3d3129");
+    earthGrad.addColorStop(0.6, "#2c2520");
+    earthGrad.addColorStop(0.9, "#201c1a");
+    earthGrad.addColorStop(1, "#161717");
     ctx.fillStyle = earthGrad;
     ctx.fill();
-    ctx.strokeStyle = "rgba(25, 36, 30, 0.7)";
+    ctx.strokeStyle = "rgba(12, 13, 15, 0.75)";
     ctx.lineWidth = 10;
     ctx.stroke();
     ctx.restore();
 
-    // 4. Winding organic footpaths to all 4 landmarks + 4 cottages
-    drawDirtPath(ctx, CX, CY - 140, CX - 18, CY - 235, 600, 145, 42, rand); // North -> Wolf Den
-    drawDirtPath(ctx, CX - 190, CY, CX - 310, CY + 12, 185, 420, 40, rand); // West -> Mason Lodge
-    drawDirtPath(ctx, CX + 190, CY, CX + 315, CY - 10, 1015, 420, 40, rand); // East -> Shadow Woods
-    drawDirtPath(ctx, CX, CY + 140, CX + 14, CY + 230, 600, 710, 42, rand); // South -> Omen Shrine & Gate
-    drawDirtPath(ctx, CX - 135, CY - 95, CX - 245, CY - 155, 290, 210, 30, rand); // NW -> Tavern
-    drawDirtPath(ctx, CX + 135, CY - 95, CX + 240, CY - 155, 910, 205, 30, rand); // NE -> Chapel
-    drawDirtPath(ctx, CX - 135, CY + 95, CX - 250, CY + 150, 285, 625, 30, rand); // SW -> Apothecary
-    drawDirtPath(ctx, CX + 135, CY + 95, CX + 250, CY + 150, 915, 620, 30, rand); // SE -> Smithy
+    // 4. Winding muddy footpaths to landmarks & houses
+    drawDirtPath(ctx, CX, CY - 140, CX - 16, CY - 230, 600, 145, 40, rand);
+    drawDirtPath(ctx, CX - 190, CY, CX - 310, CY + 12, 185, 420, 38, rand);
+    drawDirtPath(ctx, CX + 190, CY, CX + 315, CY - 10, 1015, 420, 38, rand);
+    drawDirtPath(ctx, CX, CY + 140, CX + 14, CY + 230, 600, 710, 40, rand);
+    drawDirtPath(ctx, CX - 135, CY - 95, CX - 245, CY - 155, 290, 210, 28, rand);
+    drawDirtPath(ctx, CX + 135, CY - 95, CX + 240, CY - 155, 910, 205, 28, rand);
+    drawDirtPath(ctx, CX - 135, CY + 95, CX - 250, CY + 150, 285, 625, 28, rand);
+    drawDirtPath(ctx, CX + 135, CY + 95, CX + 250, CY + 150, 915, 620, 28, rand);
 
-    // 5. Hand-laid concentric Cobblestone Village Square (inner plaza!)
+    // 5. Hand-laid Weathered Cobblestone Village Square
     const plazaRX = 345;
     const plazaRY = 228;
 
-    // Mortar bed under cobblestones
+    // Dark recessed mortar bed
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(CX, CY + 6, plazaRX + 14, plazaRY + 10, 0, 0, Math.PI * 2);
-    const mortarGrad = ctx.createRadialGradient(CX, CY + 6, 30, CX, CY + 6, plazaRX + 20);
-    mortarGrad.addColorStop(0, "#2f241f");
-    mortarGrad.addColorStop(0.65, "#262022");
-    mortarGrad.addColorStop(1, "rgba(38, 32, 34, 0)");
+    const mortarGrad = ctx.createRadialGradient(CX, CY + 6, 30, CX, CY + 6, plazaRX + 18);
+    mortarGrad.addColorStop(0, "#1d1614");
+    mortarGrad.addColorStop(0.65, "#171416");
+    mortarGrad.addColorStop(1, "rgba(23, 20, 22, 0)");
     ctx.fillStyle = mortarGrad;
     ctx.fill();
     ctx.restore();
 
-    // Concentric rings of individually shaded rounded flagstones
     const rings = [
       { r: 58, count: 14, thickness: 26 },
       { r: 88, count: 20, thickness: 28 },
@@ -206,19 +201,19 @@ export const buildTexturedGround = (): GroundVisual => {
       { r: 322, count: 46, thickness: 22 },
     ];
 
-    const stoneTones = ["#6e6158", "#615650", "#7b6c5f", "#584f4c", "#746252", "#685c57"];
+    // Muted damp ash-slate & weathered stone tones
+    const stoneTones = ["#544d4a", "#4a4443", "#5c534d", "#423e40", "#514742", "#484446"];
 
     rings.forEach((ring, ringIdx) => {
       const phaseOffset = (ringIdx % 2) * (Math.PI / ring.count);
       const isOuter = ringIdx >= rings.length - 2;
       for (let i = 0; i < ring.count; i += 1) {
-        // Leave organic gaps on outer 2 rings so cobbles feather naturally into earth/grass
-        if (isOuter && rand() < (ringIdx === rings.length - 1 ? 0.34 : 0.14)) continue;
+        if (isOuter && rand() < (ringIdx === rings.length - 1 ? 0.36 : 0.16)) continue;
 
-        const a0 = phaseOffset + (i / ring.count) * Math.PI * 2 + (rand() - 0.5) * 0.025;
-        const a1 = phaseOffset + ((i + 1) / ring.count) * Math.PI * 2 - 0.032 + (rand() - 0.5) * 0.02;
-        const rIn = ring.r - ring.thickness * 0.44 + (rand() - 0.5) * 2.5;
-        const rOut = ring.r + ring.thickness * 0.44 + (rand() - 0.5) * 2.5;
+        const a0 = phaseOffset + (i / ring.count) * Math.PI * 2 + (rand() - 0.5) * 0.028;
+        const a1 = phaseOffset + ((i + 1) / ring.count) * Math.PI * 2 - 0.034 + (rand() - 0.5) * 0.022;
+        const rIn = ring.r - ring.thickness * 0.44 + (rand() - 0.5) * 2.8;
+        const rOut = ring.r + ring.thickness * 0.44 + (rand() - 0.5) * 2.8;
         const yRatio = 0.66;
 
         const pts: Array<[number, number]> = [
@@ -228,151 +223,159 @@ export const buildTexturedGround = (): GroundVisual => {
           [CX + Math.cos(a1) * rIn, CY + 6 + Math.sin(a1) * rIn * yRatio],
         ];
 
-        // Warm tint closer to central hearth
-        const warmth = Math.max(0, 1 - ring.r / 280);
+        const warmth = Math.max(0, 1 - ring.r / 240);
         const baseColor = stoneTones[Math.floor(rand() * stoneTones.length)];
 
-        drawRoundedPoly(ctx, pts, 3.8);
+        drawRoundedPoly(ctx, pts, 3.2);
         ctx.fillStyle = baseColor;
         ctx.fill();
 
+        // Warm ember tint ONLY on inner stones near the bonfire
         if (warmth > 0.05) {
-          ctx.fillStyle = `rgba(222, 148, 76, ${warmth * 0.24})`;
+          ctx.fillStyle = `rgba(210, 118, 46, ${warmth * 0.28})`;
           ctx.fill();
         }
 
-        // Subtle cool moonlight on outer northern edge
-        if (Math.sin((a0 + a1) * 0.5) < -0.2 && ring.r > 180) {
-          ctx.fillStyle = "rgba(115, 148, 195, 0.11)";
-          ctx.fill();
+        // Subtle stone crack on occasional flagstones
+        if (rand() < 0.22) {
+          const midX = (pts[0][0] + pts[2][0]) * 0.5;
+          const midY = (pts[0][1] + pts[2][1]) * 0.5;
+          ctx.strokeStyle = "rgba(12, 10, 14, 0.5)";
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(midX - 4, midY - 2);
+          ctx.lineTo(midX + 1, midY + 1);
+          ctx.lineTo(midX + 5, midY - 1);
+          ctx.stroke();
         }
 
-        // Top bevel highlight
-        ctx.strokeStyle = "rgba(236, 220, 198, 0.14)";
-        ctx.lineWidth = 1.1;
+        // Subtle worn bevel edge
+        ctx.strokeStyle = "rgba(210, 198, 184, 0.09)";
+        ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Dark mortar outline
-        ctx.strokeStyle = "rgba(22, 16, 26, 0.72)";
-        ctx.lineWidth = 1.4;
+        // Deep dark mortar outline
+        ctx.strokeStyle = "rgba(14, 11, 16, 0.85)";
+        ctx.lineWidth = 1.6;
         ctx.stroke();
       }
     });
 
-    // 6. Mossy cracks & crevices between outer stones
-    for (let i = 0; i < 65; i += 1) {
+    // 6. Dark damp moss & dirt patches creeping into outer stone seams
+    for (let i = 0; i < 70; i += 1) {
       const a = rand() * Math.PI * 2;
-      const d = 150 + rand() * 195;
+      const d = 170 + rand() * 180;
       const mx = CX + Math.cos(a) * d;
       const my = CY + 6 + Math.sin(a) * d * 0.66;
-      ctx.fillStyle = "rgba(52, 86, 62, 0.45)";
+      ctx.fillStyle = "rgba(32, 46, 36, 0.45)";
       ctx.beginPath();
       ctx.ellipse(mx, my, 4 + rand() * 6, 2 + rand() * 3, rand() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 7. Carved stone Ritual Sun-Moon Compass inlaid around the clearing
+    // 7. Tarnished carved bronze Ritual Circle inlaid in the flagstones
     ctx.save();
     ctx.translate(CX, CY + 6);
     const compassRX = 205;
     const compassRY = 135;
-    // Recessed carved stone groove
-    ctx.strokeStyle = "rgba(24, 18, 28, 0.75)";
+    ctx.strokeStyle = "rgba(12, 9, 14, 0.85)";
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.ellipse(0, 0, compassRX, compassRY, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = "rgba(182, 146, 86, 0.42)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(154, 118, 66, 0.36)";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.ellipse(0, 0, compassRX, compassRY, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = "rgba(182, 146, 86, 0.25)";
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "rgba(154, 118, 66, 0.18)";
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.ellipse(0, 0, compassRX - 16, compassRY - 10, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 12 carved rune medallions around the compass (one per max player!)
     for (let i = 0; i < 12; i += 1) {
       const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
       const rx = Math.cos(a) * compassRX;
       const ry = Math.sin(a) * compassRY;
       const major = i % 3 === 0;
-      ctx.fillStyle = "#3c322d";
-      ctx.strokeStyle = "rgba(218, 178, 98, 0.55)";
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = "#2b2523";
+      ctx.strokeStyle = "rgba(168, 128, 72, 0.45)";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.ellipse(rx, ry, major ? 10 : 6.5, major ? 6.5 : 4.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(rx, ry, major ? 9.5 : 6, major ? 6 : 3.8, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
     ctx.restore();
 
-    // 8. Fine textured earth/pebble scatter & stylized grass tufts around clearing rim & meadow
-    for (let i = 0; i < 320; i += 1) {
+    // 8. Dark dead weeds, fallen twigs & pebbles (NO bright wildflowers!)
+    for (let i = 0; i < 240; i += 1) {
       const px = rand() * w;
       const py = rand() * h;
       const normDist = Math.hypot((px - CX) / (plazaRX - 10), (py - CY) / (plazaRY - 10));
-      if (normDist < 0.92) continue;
+      if (normDist < 0.94) continue;
 
-      if (rand() < 0.72) {
-        // Stylized 3-blade grass tuft (Cult of the Lamb / Don't Starve feel)
-        const scale = 0.75 + rand() * 0.7;
-        const tint = rand() > 0.4 ? "#355947" : "#29483b";
+      if (rand() < 0.62) {
+        // Withered dark nocturnal grass blades
+        const scale = 0.7 + rand() * 0.65;
+        const tint = rand() > 0.5 ? "#26332b" : "#1e2722";
         ctx.save();
         ctx.translate(px, py);
         ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.2;
         for (const [bx, by] of [
-          [-5 * scale, -7 * scale],
-          [0, -10 * scale],
-          [5 * scale, -6.5 * scale],
+          [-4.5 * scale, -6 * scale],
+          [0.5, -8.5 * scale],
+          [5 * scale, -5.5 * scale],
         ]) {
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(bx * 0.4, by * 0.6, bx, by);
+          ctx.quadraticCurveTo(bx * 0.4, by * 0.55, bx, by);
           ctx.stroke();
         }
         ctx.strokeStyle = tint;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.2;
         for (const [bx, by] of [
-          [-5 * scale, -7 * scale],
-          [0, -10 * scale],
-          [5 * scale, -6.5 * scale],
+          [-4.5 * scale, -6 * scale],
+          [0.5, -8.5 * scale],
+          [5 * scale, -5.5 * scale],
         ]) {
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(bx * 0.4, by * 0.6, bx, by);
+          ctx.quadraticCurveTo(bx * 0.4, by * 0.55, bx, by);
           ctx.stroke();
-        }
-        // Occasional tiny twilight wildflower dot
-        if (rand() < 0.16) {
-          ctx.fillStyle = rand() > 0.5 ? "#e9d48b" : "#9dc7f5";
-          ctx.beginPath();
-          ctx.arc((rand() - 0.5) * 8, -7 * scale, 1.8, 0, Math.PI * 2);
-          ctx.fill();
         }
         ctx.restore();
       } else {
-        // Small ground pebble
-        ctx.fillStyle = "#524c4a";
-        ctx.strokeStyle = "rgba(18, 13, 26, 0.6)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(px, py, 2.5 + rand() * 3.5, 1.6 + rand() * 2, rand(), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        // Damp pebble or fallen dead twig
+        if (rand() < 0.55) {
+          ctx.fillStyle = "#363335";
+          ctx.strokeStyle = "rgba(10, 8, 14, 0.7)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(px, py, 2.5 + rand() * 3.5, 1.5 + rand() * 2, rand(), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = "#261e1a";
+          ctx.lineWidth = 1.4;
+          const ang = rand() * Math.PI;
+          ctx.beginPath();
+          ctx.moveTo(px - Math.cos(ang) * 6, py - Math.sin(ang) * 4);
+          ctx.lineTo(px + Math.cos(ang) * 6, py + Math.sin(ang) * 4);
+          ctx.stroke();
+        }
       }
     }
 
-    // 9. Subtle organic grain overlay across the whole ground so nothing feels flat plastic
-    for (let i = 0; i < 1600; i += 1) {
+    // 9. Subtle tactile stone/earth grit grain
+    for (let i = 0; i < 1800; i += 1) {
       const gx = rand() * w;
       const gy = rand() * h;
-      ctx.fillStyle = rand() > 0.5 ? "rgba(255, 240, 215, 0.035)" : "rgba(8, 6, 14, 0.06)";
+      ctx.fillStyle = rand() > 0.5 ? "rgba(220, 200, 180, 0.028)" : "rgba(4, 3, 8, 0.08)";
       ctx.fillRect(gx, gy, 2, 2);
     }
   });
@@ -382,21 +385,21 @@ export const buildTexturedGround = (): GroundVisual => {
   groundSprite.height = VILLAGE_WORLD.HEIGHT;
   root.addChild(groundSprite);
 
-  // Subtle animated golden rune pulse over the carved stone compass
+  // Faint tarnished-gold pulse along the carved ritual circle
   const runeGlow = new Graphics();
   runeGlow
     .ellipse(CX, CY + 6, 205, 135)
-    .stroke({ width: 3, color: 0xf4c762, alpha: 0.7 })
+    .stroke({ width: 2.2, color: 0xc99342, alpha: 0.55 })
     .ellipse(CX, CY + 6, 189, 125)
-    .stroke({ width: 1.5, color: 0xffdf94, alpha: 0.4 });
+    .stroke({ width: 1.2, color: 0xd9a85a, alpha: 0.3 });
   for (let i = 0; i < 12; i += 1) {
     const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
     runeGlow
-      .circle(CX + Math.cos(a) * 205, CY + 6 + Math.sin(a) * 135, i % 3 === 0 ? 4.5 : 2.6)
-      .fill({ color: 0xffe296, alpha: 0.85 });
+      .circle(CX + Math.cos(a) * 205, CY + 6 + Math.sin(a) * 135, i % 3 === 0 ? 3.5 : 2)
+      .fill({ color: 0xdeaa58, alpha: 0.75 });
   }
   runeGlow.blendMode = "add";
-  runeGlow.alpha = 0.25;
+  runeGlow.alpha = 0.14;
   root.addChild(runeGlow);
 
   return { root, runeGlow };
