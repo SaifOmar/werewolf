@@ -3,6 +3,7 @@ import { VILLAGE_EMOTES, type VillageEmote } from "@werewolf/shared";
 import { VillageEngine } from "../village/VillageEngine";
 import type { NightInteractable, NightState, ResultsRevealState, VillageMode, VillagePlayerView } from "../village/types";
 import { gameActions } from "../store/sockets";
+import { villageEvents } from "../village/villageEvents";
 import { triggerHaptic } from "../utils/haptics";
 import "./VillageCanvas.css";
 
@@ -171,12 +172,16 @@ function VillageCanvas({ gameCode, localPlayerId, mode, players, nightState, res
   const handleEmote = useCallback((emote: VillageEmote) => {
     if (!gameCode || cooldown) return;
     triggerHaptic(12);
-    gameActions.villageEmote({ gameCode, emote });
+    if (window.location.pathname === "/art-preview") {
+      villageEvents.emitEmote({ playerId: localPlayerId, emote, sentAt: Date.now() });
+    } else {
+      gameActions.villageEmote({ gameCode, emote });
+    }
     setCooldown(true);
     setEmoteOpen(false);
     if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
     cooldownTimerRef.current = setTimeout(() => setCooldown(false), 600);
-  }, [gameCode, cooldown]);
+  }, [gameCode, cooldown, localPlayerId]);
 
   const isActionMode = mode === "night" || mode === "vote";
   const showMovementControls = mode === "waiting" || mode === "discussion" || (isActionMode && Boolean(nightState?.canMove));

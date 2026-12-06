@@ -173,6 +173,12 @@ function WaitingRoom() {
 
   const handleReady = useCallback(() => {
     const currentReady = players.find((p) => p.id === playerId)?.isReady ?? false;
+    if (window.location.pathname === "/art-preview") {
+      useGameStore.setState({
+        players: players.map((p) => (p.id === playerId ? { ...p, isReady: !currentReady } : p)),
+      });
+      return;
+    }
     gameActions.playerReady({ gameCode, playerId, ready: !currentReady });
   }, [players, gameCode, playerId]);
 

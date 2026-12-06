@@ -1,6 +1,6 @@
 import { Application, Container, Point } from "pixi.js";
 import { VILLAGE_WORLD, type VillagePosition } from "@werewolf/shared";
-import { createVillageAvatar, createVillageEnvironment, createWalkTargetMarker } from "./villageArt";
+import { createVillageAvatar, createVillageEnvironment, createWalkTargetMarker, type DynamicLight } from "./villageArt";
 import { createNightEffects } from "./nightEffects";
 import { getRoleTeamColor, NO_WEREWOLF_SPOT } from "./resultsReplay";
 import type {
@@ -101,7 +101,18 @@ export class VillageEngine {
     app.canvas.style.touchAction = "none";
     app.canvas.style.display = "block";
     this.actorLayer.sortableChildren = true;
-    this.worldContainer.addChild(this.environment.root, this.walkMarker.root, this.actorLayer, this.nightEffects.root);
+    // Mount all 2.5D Y-sortable world props (buildings, trees, campfire, card table, lamps) into the shared depth layer!
+    for (const prop of this.environment.sortableProps) {
+      prop.node.zIndex = prop.sortY;
+      this.actorLayer.addChild(prop.node);
+    }
+    this.worldContainer.addChild(
+      this.environment.groundLayer,
+      this.walkMarker.root,
+      this.actorLayer,
+      this.environment.atmosphereLayer,
+      this.nightEffects.root,
+    );
     app.stage.addChild(this.worldContainer);
     this.options.container.appendChild(app.canvas);
     this.setPlayers(this.players);
@@ -581,7 +592,25 @@ export class VillageEngine {
         ? this.updateLocal(deltaSec, false)
         : this.updateNightScript(deltaSec)
       : this.updateLocal(deltaSec, true);
-    this.environment.update(this.elapsedSec, this.mode);
+    // Feed awake players' held brass lanterns into the real-time multiply lightmap!
+    const dynamicLights: DynamicLight[] = [];
+    for (const [id, actor] of this.actors) {
+      const px = id === this.localPlayerId ? this.localPosition.x : actor.position.x;
+      const py = id === this.localPlayerId ? this.localPosition.y : actor.position.y;
+      const isAwakeActor =
+        this.mode !== "night" || (id === this.localPlayerId && (this.nightState.isAwake || this.scriptWaypoints.length > 0));
+      if (isAwakeActor) {
+        const isLocal = id === this.localPlayerId;
+        dynamicLights.push({
+          x: px,
+          y: py - 14,
+          radius: this.mode === "night" ? 185 : isLocal ? 120 : 88,
+          color: "#ffcf73",
+          intensity: this.mode === "night" ? 0.92 : isLocal ? 0.56 : 0.36,
+        });
+      }
+    }
+    this.environment.updateWithLights(this.elapsedSec, this.mode, dynamicLights);
     this.walkMarker.update(deltaSec);
     if (this.mode === "night") {
       const localAwake = this.nightState.isAwake || this.scriptWaypoints.length > 0;
@@ -690,15 +719,26 @@ export class VillageEngine {
     const { width, height } = app.screen;
     const isPrivate = this.mode === "night" || this.mode === "vote" || this.mode === "results";
     const followLocal = !isPrivate || ((this.mode === "night" || this.mode === "vote") && this.nightState.canMove);
-    const scale = !followLocal
-      ? clamp(Math.min(width / 680, height / 620), 0.56, 1.15)
-      : clamp(Math.min(width / 580, height / 540), 0.68, 1.28);
+    const minCoverScale = Math.max(width / VILLAGE_WORLD.WIDTH, height / VILLAGE_WORLD.HEIGHT);
+    const baseScale = !followLocal
+      ? clamp(Math.min(width / 760, height / 640), 0.56, 1.15)
+      : clamp(Math.min(width / 820, height / 640), 0.72, 1.24);
+    const scale = Math.max(baseScale, minCoverScale);
     this.worldContainer.scale.set(scale);
-    const focusX = followLocal ? this.localPosition.x : VILLAGE_WORLD.CENTER_X;
-    const focusY = followLocal ? this.localPosition.y : VILLAGE_WORLD.CENTER_Y;
-    const lerp = 1 - Math.exp(-5 * deltaSec);
-    this.cameraX += (focusX - this.cameraX) * lerp;
-    this.cameraY += (focusY - this.cameraY) * lerp;
+    // In waiting/discussion, softly blend camera between local player and village center so landmarks stay framed!
+    const focusX = followLocal
+      ? this.mode === "waiting"
+        ? this.localPosition.x * 0.68 + VILLAGE_WORLD.CENTER_X * 0.32
+        : this.localPosition.x
+      : VILLAGE_WORLD.CENTER_X;
+    const focusY = followLocal
+      ? this.mode === "waiting"
+        ? this.localPosition.y * 0.68 + VILLAGE_WORLD.CENTER_Y * 0.32
+        : this.localPosition.y
+      : VILLAGE_WORLD.CENTER_Y;
+    const lerpFactor = 1 - Math.exp(-5 * deltaSec);
+    this.cameraX += (focusX - this.cameraX) * lerpFactor;
+    this.cameraY += (focusY - this.cameraY) * lerpFactor;
     const halfW = width / scale / 2;
     const halfH = height / scale / 2;
     const targetX = halfW * 2 >= VILLAGE_WORLD.WIDTH ? VILLAGE_WORLD.CENTER_X : clamp(this.cameraX, halfW, VILLAGE_WORLD.WIDTH - halfW);
