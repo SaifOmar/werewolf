@@ -1,4 +1,25 @@
+import type { VillageEmote } from "./game-constants";
+
 export type PlayerId = string;
+
+export type VillageFacing = "left" | "right";
+
+export interface VillagePosition {
+  x: number;
+  y: number;
+  facing: VillageFacing;
+  moving: boolean;
+}
+
+export interface VillagePlayerMovePayload extends VillagePosition {
+  playerId: PlayerId;
+}
+
+export interface VillageEmotePayload {
+  playerId: PlayerId;
+  emote: VillageEmote;
+  sentAt: number;
+}
 
 export const TimerOption = {
   Short: 4,

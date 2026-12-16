@@ -74,4 +74,23 @@ describe("game integrity", () => {
       expect(vision.message).not.toContain("Alice"); expect(vision.message).not.toContain("Bob"); expect(vision.message).not.toContain("Oracle Player");
     }
   });
+
+  it("filters roleQueue to roles actually in the deck for the current player count", () => {
+    const startWithCount = (count: number) => {
+      const game = makeGame();
+      for (let i = 0; i < count; i++) {
+        const p = new Player(`P${i}`);
+        game.players.push(p);
+        game.readyPlayers.set(p.id, true);
+      }
+      game.start();
+      const queue = [...game.roleQueue];
+      if (game.roleRevealTimeout) clearTimeout(game.roleRevealTimeout);
+      return queue;
+    };
+
+    expect(startWithCount(6)).toEqual(["Werewolf", "Minion", "Seer", "Mason", "Robber", "Troublemaker", "Drunk"]);
+    expect(startWithCount(8)).toEqual(["Werewolf", "Minion", "Clone", "Seer", "Mason", "Robber", "Troublemaker", "Drunk", "Insomniac"]);
+    expect(startWithCount(12)).toEqual(["Werewolf", "Minion", "Clone", "Seer", "Mason", "Robber", "Troublemaker", "Drunk", "Warlock", "Insomniac", "Joker", "Oracle"]);
+  });
 });

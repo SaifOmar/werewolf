@@ -25,6 +25,21 @@ export const VALIDATION = {
   GAME_CODE_LENGTH: 6,
 };
 
+export const VILLAGE_WORLD = {
+  WIDTH: 1200,
+  HEIGHT: 840,
+  CENTER_X: 600,
+  CENTER_Y: 420,
+  WALK_RADIUS_X: 460,
+  WALK_RADIUS_Y: 300,
+  CAMPFIRE_RADIUS: 82,
+  SPAWN_RADIUS_X: 220,
+  SPAWN_RADIUS_Y: 155,
+} as const;
+
+export const VILLAGE_EMOTES = ["wave", "sus", "howl", "point", "alert", "sweat"] as const;
+export type VillageEmote = (typeof VILLAGE_EMOTES)[number];
+
 export const ERROR_MESSAGES = {
   GAME_NOT_FOUND: "Game not found",
   GAME_ALREADY_STARTED: "Game has already started",

@@ -1,4 +1,13 @@
-import type { PlayerId, Settings, UpdateGamePayload } from "./game-types";
+import type {
+  PlayerId,
+  Settings,
+  UpdateGamePayload,
+  VillageEmotePayload,
+  VillageFacing,
+  VillagePlayerMovePayload,
+  VillagePosition,
+} from "./game-types";
+import type { VillageEmote } from "./game-constants";
 
 export interface JoinGameData {
   gameCode: string;
@@ -36,6 +45,9 @@ export interface ClientToServerEvents {
   voiceAnswer: (data: { to: PlayerId; answer: any }) => void;
   voiceIce: (data: { to: PlayerId; candidate: any }) => void;
   voiceLeave: (data: { playerId: PlayerId }) => void;
+  villageMove: (data: { gameCode: string; x: number; y: number; facing: VillageFacing; moving: boolean }) => void;
+  villageEmote: (data: { gameCode: string; emote: VillageEmote }) => void;
+  villageSyncRequest: (data: { gameCode: string }) => void;
 }
 
 export interface ServerToClientEvents {
@@ -52,4 +64,7 @@ export interface ServerToClientEvents {
   voiceIce: (data: { from: PlayerId; candidate: any }) => void;
   voiceLeave: (data: { playerId: PlayerId }) => void;
   voiceExistingPeers: (data: { players: PlayerId[] }) => void;
+  villageState: (data: { positions: Record<PlayerId, VillagePosition> }) => void;
+  villagePlayerMove: (data: VillagePlayerMovePayload) => void;
+  villageEmote: (data: VillageEmotePayload) => void;
 }

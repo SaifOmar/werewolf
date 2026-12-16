@@ -9,6 +9,7 @@ import Discussion from "./pages/Discussion";
 import Vote from "./pages/Vote";
 import Results from "./pages/Results";
 import JoinPage from "./pages/JoinPage";
+import ArtPreview from "./pages/ArtPreview";
 import { connectSocket } from "./store/sockets";
 import { useGameStore } from "./store/gameStore";
 import GlobalPhaseRouter from "./components/GlobalPhaseRouter";
@@ -82,13 +83,17 @@ function GameLayout() {
 }
 
 function AppRoutes() {
-  useEffect(() => { connectSocket(); }, []);
+  const isArtPreview = typeof window !== "undefined" && window.location.pathname === "/art-preview";
+  useEffect(() => {
+    if (!isArtPreview) connectSocket();
+  }, [isArtPreview]);
   return (
     <>
-      <StatusOverlays />
-      <GlobalPhaseRouter />
+      {!isArtPreview && <StatusOverlays />}
+      {!isArtPreview && <GlobalPhaseRouter />}
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/art-preview" element={<ArtPreview />} />
         <Route element={<GameLayout />}>
           <Route path="/waiting/:gameCode" element={<WaitingRoom />} />
           <Route path="/role-reveal/:gameCode" element={<RoleReveal />} />

@@ -1,6 +1,14 @@
 import { SOCKET_EVENTS } from "@werewolf/shared";
-import type { UpdateGamePayload, JoinGameData, RejoinGameData, Settings } from "@werewolf/shared";
+import type {
+  UpdateGamePayload,
+  JoinGameData,
+  RejoinGameData,
+  Settings,
+  VillageEmote,
+  VillageFacing,
+} from "@werewolf/shared";
 import { useGameStore } from "./gameStore";
+import { villageEvents } from "../village/villageEvents";
 import { io } from "socket.io-client";
 import type { Socket } from "socket.io-client";
 import type { ServerToClientEvents, ClientToServerEvents } from "@werewolf/shared";
@@ -147,6 +155,24 @@ function socketListners(): void {
   socket.on(SOCKET_EVENTS.SERVER.HOST_TRANSFERRED, () => {
     useGameStore.getState().setIsHost(true);
   });
+
+  socket.on(SOCKET_EVENTS.SERVER.VILLAGE_STATE, (data) => {
+    if (data?.positions) {
+      villageEvents.emitState(data.positions);
+    }
+  });
+
+  socket.on(SOCKET_EVENTS.SERVER.VILLAGE_PLAYER_MOVE, (data) => {
+    if (data?.playerId) {
+      villageEvents.emitMove(data);
+    }
+  });
+
+  socket.on(SOCKET_EVENTS.SERVER.VILLAGE_EMOTE, (data) => {
+    if (data?.playerId && data?.emote) {
+      villageEvents.emitEmote(data);
+    }
+  });
 }
 
 export const gameActions = {
@@ -163,6 +189,7 @@ export const gameActions = {
   leaveGame: (data: { gameCode: string; playerId: string }) => {
     isLeaving = true;
     stopPingInterval();
+    villageEvents.clear();
     socket.emit(SOCKET_EVENTS.CLIENT.LEAVE_GAME, data);
   },
 
@@ -219,4 +246,19 @@ export const gameActions = {
 
   voiceLeave: (data: { playerId: string }) =>
     socket.emit(SOCKET_EVENTS.CLIENT.VOICE_LEAVE, data),
+
+  villageMove: (data: { gameCode: string; x: number; y: number; facing: VillageFacing; moving: boolean }) => {
+    if (!socket.connected) return;
+    socket.volatile.emit(SOCKET_EVENTS.CLIENT.VILLAGE_MOVE, data);
+  },
+
+  villageEmote: (data: { gameCode: string; emote: VillageEmote }) => {
+    if (!socket.connected) return;
+    socket.emit(SOCKET_EVENTS.CLIENT.VILLAGE_EMOTE, data);
+  },
+
+  villageSyncRequest: (data: { gameCode: string }) => {
+    if (!socket.connected) return;
+    socket.emit(SOCKET_EVENTS.CLIENT.VILLAGE_SYNC_REQUEST, data);
+  },
 }

@@ -557,3 +557,122 @@
     background-color: rgba(230, 230, 240, 0.95);
   }
 }
+
+.disc-page--village {
+  background: transparent !important;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.disc-page--village .disc-vignette {
+  z-index: 2;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+.disc-hud {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.disc-hud-bar {
+  width: min(100%, 620px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  background: rgba(10, 9, 10, 0.78);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+
+.disc-hud-timer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.disc-timer-ring--compact {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.disc-timer-ring--compact .disc-timer-text {
+  font-size: 13px;
+}
+
+.disc-hud-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.disc-title--compact {
+  font-size: 15px;
+  letter-spacing: 3px;
+  margin: 0;
+}
+
+.disc-times-up--compact {
+  margin: 2px 0 0;
+  font-size: 11px;
+}
+
+.disc-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.disc-skip-btn--compact {
+  width: auto;
+  margin: 0;
+  padding: 7px 12px;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+}
+
+.disc-info-btn--inline {
+  position: static;
+  flex-shrink: 0;
+}
+
+.disc-recap--floating {
+  width: min(100%, 380px);
+  margin: 0;
+  pointer-events: auto;
+  border-radius: 12px;
+  background: rgba(10, 9, 10, 0.84);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 600px) {
+  .disc-hud-bar {
+    padding: 6px 10px;
+  }
+
+  .disc-title--compact {
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+
+  .disc-skip-btn--compact {
+    padding: 6px 9px;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+}
