@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation } from "react-router-dom";
 // import { VoiceProvider } from "./contexts/VoiceConext";
 // import { useSocketRejoin } from "./hooks/useSocketRejoin";
 import HomePage from "./pages/HomePage";
@@ -83,7 +83,8 @@ function GameLayout() {
 }
 
 function AppRoutes() {
-  const isArtPreview = typeof window !== "undefined" && window.location.pathname === "/art-preview";
+  const { pathname } = useLocation();
+  const isArtPreview = pathname === "/art-preview";
   useEffect(() => {
     if (!isArtPreview) connectSocket();
   }, [isArtPreview]);

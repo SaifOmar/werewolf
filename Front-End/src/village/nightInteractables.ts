@@ -1,17 +1,18 @@
 import { VILLAGE_WORLD } from "@werewolf/shared";
-import type { NightInteractable } from "./types";
+import type { CardTableMode, NightInteractable } from "./types";
 
-const WOLF_DEN = { x: 600, y: 165 } as const;
-const SHADOW_WOODS = { x: 985, y: 420 } as const;
-const MASON_LODGE = { x: 215, y: 420 } as const;
-const CARD_TABLE = { x: 600, y: 315 } as const;
-const CAMPFIRE_ALTAR = { x: 600, y: 525 } as const;
+const WOLF_DEN = { x: 600, y: 185 } as const;
+const SHADOW_WOODS = { x: 945, y: 365 } as const;
+const MASON_LODGE = { x: 295, y: 600 } as const;
+const CARD_TABLE = { x: 600, y: 330 } as const;
+const OMEN_MONOLITHS = { x: 600, y: 645 } as const;
 
-const PLAYER_HOTSPOT_RADIUS = 76;
-const LANDMARK_HOTSPOT_RADIUS = 95;
-const TABLE_HOTSPOT_RADIUS = 105;
+const PLAYER_HOTSPOT_RADIUS = 82;
+const LANDMARK_HOTSPOT_RADIUS = 102;
+const TABLE_HOTSPOT_RADIUS = 108;
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const asText = (value: unknown): string => (typeof value === "string" ? value : "");
 
@@ -26,10 +27,36 @@ const collectNames = (value: unknown): string[] => {
   return names;
 };
 
-const pickCard = (groundCards: Array<{ id: string; label: string }>): { id: string; label: string } | null => {
-  if (groundCards.length === 0) return null;
-  return groundCards[Math.floor(Math.random() * groundCards.length)];
-};
+export function getRoleAccentColor(role: string): number {
+  switch (role.toLowerCase()) {
+    case "werewolf":
+      return 0xd93838;
+    case "minion":
+      return 0xc43a3a;
+    case "mason":
+      return 0x3ddc84;
+    case "seer":
+      return 0x58c4ff;
+    case "robber":
+      return 0xe8c84a;
+    case "troublemaker":
+      return 0xff8c42;
+    case "drunk":
+      return 0xd49b38;
+    case "warlock":
+      return 0xa855f7;
+    case "joker":
+      return 0xf4c430;
+    case "clone":
+      return 0x4fd1c5;
+    case "insomniac":
+      return 0xe8c84a;
+    case "oracle":
+      return 0xb784f7;
+    default:
+      return 0xffc864;
+  }
+}
 
 export function getNightPlayerSpot(index: number, total: number): { x: number; y: number } {
   const angle = (index / Math.max(total, 1)) * Math.PI * 2 - Math.PI / 2;
@@ -44,10 +71,10 @@ export function getEffectiveNightRole(
   cloneResult: Record<string, unknown> | null,
 ): { effectiveRole: string; isCloneSecondPhase: boolean } {
   if (
-    myRole.toLowerCase() === "clone" &&
     cloneResult &&
     typeof cloneResult.clonedRole === "string" &&
-    cloneResult.needsSecondAction === true
+    cloneResult.needsSecondAction === true &&
+    !("secondActionResult" in cloneResult)
   ) {
     return { effectiveRole: cloneResult.clonedRole.toLowerCase(), isCloneSecondPhase: true };
   }
@@ -126,7 +153,7 @@ export function buildNightInteractables(params: {
           y: SHADOW_WOODS.y,
           radius: LANDMARK_HOTSPOT_RADIUS,
           color: 0xc43a3a,
-          label: "SHADOW WOODS",
+          label: "CHAPEL SHADOWS",
           actionLabel: "SPY WOLVES",
         },
       ];
@@ -140,7 +167,7 @@ export function buildNightInteractables(params: {
           y: MASON_LODGE.y,
           radius: LANDMARK_HOTSPOT_RADIUS,
           color: 0x3ddc84,
-          label: "MASON LODGE",
+          label: "MASON HOVEL",
           actionLabel: "SIGNAL",
         },
       ];
@@ -149,7 +176,7 @@ export function buildNightInteractables(params: {
       const targets = otherPlayers.map((entry) =>
         toPlayerTarget(entry, 0x58c4ff, entry.player.name, "PEEK " + entry.player.name.toUpperCase()),
       );
-      targets.push(tableTarget("table:seer", 0x58c4ff, "PEEK 2 CARDS"));
+      targets.push(tableTarget("table:seer", 0x58c4ff, "CHOOSE 2 CARDS"));
       return targets;
     }
 
@@ -166,12 +193,12 @@ export function buildNightInteractables(params: {
           ? "UNPICK " + entry.player.name.toUpperCase()
           : params.selectedPlayerIds.length === 1
             ? "SWAP WITH " + entry.player.name.toUpperCase()
-            : "PICK " + entry.player.name.toUpperCase();
+            : "TETHER " + entry.player.name.toUpperCase();
         return toPlayerTarget(entry, 0xff8c42, label, actionLabel, { selected: isSelected });
       });
 
     case "drunk":
-      return [tableTarget("table:drunk", 0xd49b38, "SWAP CARD")];
+      return [tableTarget("table:drunk", 0xd49b38, "CHOOSE CARD")];
 
     case "warlock":
       return otherPlayers.map((entry) =>
@@ -179,7 +206,7 @@ export function buildNightInteractables(params: {
       );
 
     case "joker":
-      return [tableTarget("table:joker", 0xf4c430, "PEEK CARD")];
+      return [tableTarget("table:joker", 0xf4c430, "PEEK A CARD")];
 
     case "clone":
       return otherPlayers.map((entry) =>
@@ -198,7 +225,7 @@ export function buildNightInteractables(params: {
           radius: LANDMARK_HOTSPOT_RADIUS,
           color: 0xe8c84a,
           label: "WAKE CHECK",
-          actionLabel: "CHECK ROLE",
+          actionLabel: "CHECK CARD",
         },
       ];
     }
@@ -208,11 +235,11 @@ export function buildNightInteractables(params: {
         {
           id: "hotspot:oracle",
           kind: "hotspot",
-          x: CAMPFIRE_ALTAR.x,
-          y: CAMPFIRE_ALTAR.y,
+          x: OMEN_MONOLITHS.x,
+          y: OMEN_MONOLITHS.y,
           radius: LANDMARK_HOTSPOT_RADIUS,
           color: 0xb784f7,
-          label: "OMEN FIRE",
+          label: "OMEN MONOLITHS",
           actionLabel: "SEEK OMEN",
         },
       ];
@@ -228,7 +255,12 @@ export function resolveInteractableAction(params: {
   target: NightInteractable;
   selectedPlayerIds: string[];
   groundCards: Array<{ id: string; label: string }>;
-}): { action?: Record<string, unknown>; isCloneFirst?: boolean; nextSelectedPlayerIds?: string[] } {
+}): {
+  action?: Record<string, unknown>;
+  isCloneFirst?: boolean;
+  nextSelectedPlayerIds?: string[];
+  openCardTable?: CardTableMode;
+} {
   const role = params.role.toLowerCase();
   const target = params.target;
 
@@ -253,13 +285,7 @@ export function resolveInteractableAction(params: {
         return { action: { type: "seer_player_role", targetPlayer: { id: target.playerId } } };
       }
       if (target.kind === "table" && params.groundCards.length >= 2) {
-        return {
-          action: {
-            type: "seer_ground_roles",
-            groundRole1: { id: params.groundCards[0].id },
-            groundRole2: { id: params.groundCards[1].id },
-          },
-        };
+        return { openCardTable: "seer" };
       }
       return {};
     }
@@ -275,15 +301,13 @@ export function resolveInteractableAction(params: {
     }
 
     case "drunk": {
-      const card = pickCard(params.groundCards);
-      if (!card) return {};
-      return { action: { type: "drunk", targetRoleId: card.id } };
+      if (params.groundCards.length === 0) return {};
+      return { openCardTable: "drunk" };
     }
 
     case "joker": {
-      const card = pickCard(params.groundCards);
-      if (!card) return {};
-      return { action: { type: "joker", targetRoleId: card.id } };
+      if (params.groundCards.length === 0) return {};
+      return { openCardTable: "joker" };
     }
 
     case "troublemaker": {
@@ -316,104 +340,241 @@ export function resolveInteractableAction(params: {
   }
 }
 
+export function buildCardTableAction(
+  mode: CardTableMode,
+  selectedCardIds: string[],
+): Record<string, unknown> | null {
+  if (mode === "seer") {
+    if (selectedCardIds.length < 2) return null;
+    return {
+      type: "seer_ground_roles",
+      groundRole1: { id: selectedCardIds[0] },
+      groundRole2: { id: selectedCardIds[1] },
+    };
+  }
+  if (mode === "drunk") {
+    if (selectedCardIds.length < 1) return null;
+    return { type: "drunk", targetRoleId: selectedCardIds[0] };
+  }
+  if (mode === "joker") {
+    if (selectedCardIds.length < 1) return null;
+    return { type: "joker", targetRoleId: selectedCardIds[0] };
+  }
+  return null;
+}
+
 export function getNightObjectiveText(params: {
   role: string;
   isMyTurn: boolean;
   hasActed: boolean;
   activeRole: string;
   selectedCount: number;
+  wakingSoon?: boolean;
 }): string {
-  if (params.hasActed) return "Action complete — rest until dawn.";
+  if (params.hasActed) return "Ritual complete — rest quietly until dawn.";
   if (!params.isMyTurn) {
-    return params.activeRole ? `${params.activeRole.toUpperCase()} is awake... stay asleep.` : "The village sleeps...";
+    if (params.wakingSoon) return "Your turn is next... prepare to wake.";
+    return params.activeRole ? `${params.activeRole.toUpperCase()} moves in the dark...` : "The village sleeps...";
   }
 
   switch (params.role.toLowerCase()) {
     case "werewolf":
-      return "Walk to the WOLF DEN north of the clearing and HOWL.";
+      return "Tap or walk to the WOLF DEN north to unleash your howl.";
     case "minion":
-      return "Sneak east to SHADOW WOODS to spy on the Werewolves.";
+      return "Tap or sneak east to CHAPEL SHADOWS to spot the Werewolves.";
     case "mason":
-      return "Walk west to MASON LODGE to signal fellow Masons.";
+      return "Tap or walk southwest to MASON HOVEL to signal fellow Masons.";
     case "seer":
-      return "Walk to a sleeping villager to peek, or to the CARD TABLE for 2 cards.";
+      return "Tap a villager to reveal their soul, or the CARD TABLE to pick 2 center cards.";
     case "robber":
-      return "Sneak up to a sleeping villager to steal their role.";
+      return "Tap or sneak up to a sleeping villager to steal their identity.";
     case "troublemaker":
       return params.selectedCount === 1
-        ? "Now walk to a 2nd villager to swap their roles."
-        : "Walk to 2 sleeping villagers to swap their roles.";
+        ? "Tether active! Tap or walk to a 2nd villager to snap their roles swapped."
+        : "Tap or walk to a sleeping villager to anchor your swap tether.";
     case "drunk":
-      return "Walk to the CARD TABLE to blindly swap your role.";
+      return "Tap or stagger to the CARD TABLE to pick a center card blind.";
     case "warlock":
-      return "Walk to a villager to hex-swap them with a center card.";
+      return "Tap or approach a villager to hex-swap them with a center card.";
     case "joker":
-      return "Walk to the CARD TABLE to peek a center card.";
+      return "Tap or walk to the CARD TABLE to peek at any center card.";
     case "clone":
-      return "Walk to a sleeping villager to clone their role.";
+      return "Tap or walk to a villager to mirror their role and act as them.";
     case "insomniac":
-      return "Check your own role before dawn.";
+      return "Tap your WAKE CHECK ring to inspect whether your card changed.";
     case "oracle":
-      return "Walk to the OMEN FIRE south of the campfire.";
+      return "Tap or walk south to the OMEN MONOLITHS to summon a night vision.";
     default:
       return "Wait for dawn.";
   }
+}
+
+export interface NightResultBanner {
+  title: string;
+  detail: string;
+  revealedCards?: string[];
+  accentColor: number;
 }
 
 export function formatNightResultBanner(params: {
   role: string;
   actionResult: Record<string, unknown> | null;
   cloneResult: Record<string, unknown> | null;
-}): { title: string; detail: string } | null {
-  const result = params.actionResult ?? (params.cloneResult ? (isRecord(params.cloneResult.autoResult) ? params.cloneResult.autoResult : params.cloneResult) : null);
-  if (!result) return null;
+}): NightResultBanner | null {
+  const raw = params.actionResult;
+  if (!raw && !params.cloneResult) return null;
 
-  const role = params.role.toLowerCase();
+  let role = params.role.toLowerCase();
+  let result: Record<string, unknown> | null = raw;
+
+  if (raw && isRecord(raw.secondActionResult) && typeof raw.clonedRole === "string") {
+    role = raw.clonedRole.toLowerCase();
+    result = raw.secondActionResult;
+  } else if (raw && "clonedRole" in raw && typeof raw.clonedRole === "string" && raw.needsSecondAction !== true) {
+    const auto = isRecord(raw.autoResult) ? raw.autoResult : null;
+    return {
+      title: `CLONED ${raw.clonedRole.toUpperCase()}`,
+      detail: asText(auto?.message) || asText(raw.message) || `You became ${raw.clonedRole}`,
+      revealedCards: [raw.clonedRole],
+      accentColor: getRoleAccentColor(raw.clonedRole),
+    };
+  } else if (raw && "clonedRole" in raw && typeof raw.clonedRole === "string" && raw.needsSecondAction === true) {
+    return {
+      title: `CLONED ${raw.clonedRole.toUpperCase()}`,
+      detail: `Now perform the ${raw.clonedRole} ritual!`,
+      revealedCards: [raw.clonedRole],
+      accentColor: getRoleAccentColor(raw.clonedRole),
+    };
+  }
+
+  if (!result) return null;
+  const accentColor = getRoleAccentColor(role);
 
   switch (role) {
     case "werewolf": {
       if (result.isAlone === true) {
-        return { title: "LONE WOLF", detail: "Center card peeked: " + asText(result.groundCard) };
+        const card = asText(result.groundCard);
+        return {
+          title: "LONE WOLF PEEK",
+          detail: card ? `Center card spotted: ${card}` : "You are the lone wolf.",
+          revealedCards: card ? [card] : undefined,
+          accentColor,
+        };
       }
       const names = collectNames(result.werewolves);
       if (names.length > 0) {
-        return { title: "PACK REVEALED", detail: "Fellow Werewolves: " + names.join(", ") };
+        return { title: "PACK REVEALED", detail: "Fellow Werewolves: " + names.join(", "), accentColor };
       }
       break;
     }
 
     case "minion": {
       const names = collectNames(result.werewolves).join(", ");
-      return { title: "WEREWOLVES SPOTTED", detail: names || "No werewolves among the players" };
+      return {
+        title: "WEREWOLVES SPOTTED",
+        detail: names ? `Protect: ${names}` : "No Werewolves among the villagers",
+        accentColor,
+      };
     }
 
     case "mason": {
       const names = collectNames(result.masons).join(", ");
-      return { title: "MASON SIGNAL", detail: names ? "Fellow Mason: " + names : "You are the only Mason" };
+      return {
+        title: "MASON SIGNAL",
+        detail: names ? "Sworn brother: " + names : "You are the only Mason awake",
+        accentColor,
+      };
     }
 
     case "seer": {
       if (result.actionType === "player" || typeof result.role === "string") {
-        return { title: "VISION", detail: `${asText(result.playerName)} is ${asText(result.role)}` };
+        const revealed = asText(result.role);
+        return {
+          title: "SOUL REVEALED",
+          detail: `${asText(result.playerName)} is ${revealed}`,
+          revealedCards: revealed ? [revealed] : undefined,
+          accentColor,
+        };
       }
       if (result.actionType === "ground" || typeof result.groundRole1 === "string") {
-        return { title: "CENTER CARDS", detail: `${asText(result.groundRole1)} & ${asText(result.groundRole2)}` };
+        const c1 = asText(result.groundRole1);
+        const c2 = asText(result.groundRole2);
+        return {
+          title: "CENTER CARDS PEEKED",
+          detail: `${c1} & ${c2}`,
+          revealedCards: [c1, c2].filter(Boolean),
+          accentColor,
+        };
       }
       break;
     }
 
     case "robber": {
       if (typeof result.newRole === "string") {
-        return { title: "ROLE STOLEN", detail: `You are now ${result.newRole}` };
+        return {
+          title: "IDENTITY STOLEN",
+          detail: `You stole ${result.newRole} from ${asText(result.targetPlayerName) || "a villager"}`,
+          revealedCards: [result.newRole],
+          accentColor,
+        };
       }
       break;
     }
 
     case "troublemaker": {
       if (typeof result.player1Name === "string" && typeof result.player2Name === "string") {
-        return { title: "ROLES SWAPPED", detail: `Swapped ${result.player1Name} and ${result.player2Name}` };
+        return {
+          title: "FATES SWAPPED",
+          detail: `Swapped ${result.player1Name} and ${result.player2Name}`,
+          accentColor,
+        };
       }
       break;
+    }
+
+    case "drunk": {
+      return {
+        title: "BLIND SWAP",
+        detail: "You traded your card with the center table without peeking.",
+        accentColor,
+      };
+    }
+
+    case "warlock": {
+      return {
+        title: "CURSE CAST",
+        detail: asText(result.message) || `Hexed ${asText(result.targetName) || "a villager"} with a center card`,
+        accentColor,
+      };
+    }
+
+    case "joker": {
+      const card = asText(result.groundRole || result.card);
+      return {
+        title: "WILD PEEK",
+        detail: card ? `Center card: ${card} — get voted out to win!` : asText(result.message),
+        revealedCards: card ? [card] : undefined,
+        accentColor,
+      };
+    }
+
+    case "insomniac": {
+      const current = asText(result.currentRole || result.newRole);
+      const changed = result.hasChanged === true;
+      return {
+        title: changed ? "ROLE CHANGED!" : "ROLE INTACT",
+        detail: asText(result.message) || (current ? `You wake as ${current}` : "Checked your card"),
+        revealedCards: current ? [current] : undefined,
+        accentColor: changed ? 0xd93838 : 0x3ddc84,
+      };
+    }
+
+    case "oracle": {
+      return {
+        title: "OMEN RECEIVED",
+        detail: asText(result.vision || result.message) || "The spirits whisper in the dark.",
+        accentColor,
+      };
     }
 
     default:
@@ -421,7 +582,7 @@ export function formatNightResultBanner(params: {
   }
 
   if (typeof result.message === "string") {
-    return { title: params.role.toUpperCase(), detail: result.message };
+    return { title: role.toUpperCase(), detail: result.message, accentColor };
   }
 
   return null;

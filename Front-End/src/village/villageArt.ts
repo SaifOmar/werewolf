@@ -6,7 +6,7 @@ import type {
   WalkTargetMarkerHandle,
 } from "./types";
 import { buildTexturedGround } from "./art/groundTexture";
-import { buildWorldProps, type WorldProp } from "./art/worldProps";
+import { buildWorldProps, type WorldObstacle, type WorldProp } from "./art/worldProps";
 import { createRiggedAvatar } from "./art/avatarRig";
 import { createLightingSystem, type DynamicLight } from "./art/lightingLayer";
 import { clamp01, GOLD_HEX, lerp } from "./art/prng";
@@ -17,7 +17,8 @@ export interface LayeredVillageEnvironmentHandle extends VillageEnvironmentHandl
   groundLayer: Container;
   sortableProps: WorldProp[];
   atmosphereLayer: Container;
-  updateWithLights: (elapsedSec: number, mode: VillageMode, dynamicLights: DynamicLight[]) => void;
+  obstacles: WorldObstacle[];
+  updateWithLights: (elapsedSec: number, mode: VillageMode, dynamicLights: DynamicLight[], moodOverride?: number) => void;
 }
 
 export const createVillageEnvironment = (): LayeredVillageEnvironmentHandle => {
@@ -32,11 +33,21 @@ export const createVillageEnvironment = (): LayeredVillageEnvironmentHandle => {
   let mood = 0;
   let lastElapsed = 0;
 
-  const updateWithLights = (elapsedSec: number, mode: VillageMode, dynamicLights: DynamicLight[]): void => {
+  const updateWithLights = (elapsedSec: number, mode: VillageMode, dynamicLights: DynamicLight[], moodOverride?: number): void => {
     const delta = Math.max(0, Math.min(0.1, elapsedSec - lastElapsed));
     lastElapsed = elapsedSec;
-    const targetMood = mode === "discussion" || mode === "results" ? 1 : mode === "night" ? -1 : 0;
-    mood = lerp(mood, targetMood, 1 - Math.exp(-delta * 2.4));
+    const targetMood =
+      moodOverride !== undefined
+        ? moodOverride
+        : mode === "discussion" || mode === "results"
+          ? 1
+          : mode === "night"
+            ? -1
+            : mode === "role"
+              ? -0.28
+              : 0;
+    const rate = moodOverride !== undefined ? 5.2 : 2.4;
+    mood = lerp(mood, targetMood, 1 - Math.exp(-delta * rate));
     const dayT = Math.max(0, mood);
     const nightT = Math.max(0, -mood);
 
@@ -62,6 +73,7 @@ export const createVillageEnvironment = (): LayeredVillageEnvironmentHandle => {
     groundLayer,
     sortableProps: world.props,
     atmosphereLayer,
+    obstacles: world.obstacles,
     update,
     updateWithLights,
   };

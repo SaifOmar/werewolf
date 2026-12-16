@@ -91,7 +91,7 @@ export class VoteResolver {
   }
 
   buildActionHistory(players: Player[]): Array<{ role: string; playerName: string; description: string }> {
-    const roleOrder = ["Werewolf", "Minion", "Clone", "Seer", "Mason", "Robber", "Troublemaker", "Drunk", "Insomniac", "Joker"];
+    const roleOrder = ["Werewolf", "Minion", "Clone", "Seer", "Mason", "Robber", "Troublemaker", "Drunk", "Warlock", "Insomniac", "Joker", "Oracle"];
     const actionHistory: Array<{ role: string; playerName: string; description: string }> = [];
 
     for (const roleName of roleOrder) {

@@ -26,10 +26,18 @@ export interface WorldProp {
   update?: (elapsedSec: number, deltaSec: number, dayT: number, nightT: number) => void;
 }
 
+export interface WorldObstacle {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
 export interface WorldPropsResult {
   props: WorldProp[];
   lights: WorldLightSource[];
   chimneys: Array<{ x: number; y: number }>;
+  obstacles: WorldObstacle[];
 }
 
 const CX = VILLAGE_WORLD.CENTER_X;
@@ -695,15 +703,33 @@ const createCardTableProp = (): WorldProp => {
   };
 };
 
-interface FlameTongue {
-  g: Graphics;
+interface FlamePlume {
+  sprite: Sprite;
+  phase: number;
+  speed: number;
   baseX: number;
   baseY: number;
-  speed: number;
-  phase: number;
+  height: number;
+  scaleX: number;
+  scaleY: number;
+  swayFreq: number;
   swayAmp: number;
-  stretchAmp: number;
+  swayPhase: number;
 }
+
+const mixRgb = (c1: number, c2: number, t: number): number => {
+  const k = Math.max(0, Math.min(1, t));
+  const r = Math.round(((c1 >> 16) & 255) + (((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * k);
+  const g = Math.round(((c1 >> 8) & 255) + (((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * k);
+  const b = Math.round((c1 & 255) + ((c2 & 255) - (c1 & 255)) * k);
+  return (r << 16) | (g << 8) | b;
+};
+
+const sampleFireTint = (t: number): number => {
+  if (t < 0.22) return mixRgb(0xfff5cc, 0xffcc4d, t / 0.22);
+  if (t < 0.56) return mixRgb(0xffcc4d, 0xf05c18, (t - 0.22) / 0.34);
+  return mixRgb(0xf05c18, 0x8f1910, (t - 0.56) / 0.44);
+};
 
 const createCampfireProp = (): WorldProp => {
   const pitTex = bakeCanvasTexture(136, 86, 2, (ctx) => {
@@ -795,79 +821,134 @@ const createCampfireProp = (): WorldProp => {
   warmGlow.position.set(0, -6);
   node.addChild(warmGlow);
 
-  // Soft angled dark smoke drifting off the bonfire
   const rand = createRandom(4242);
-  const fireSmoke = Array.from({ length: 6 }, (_, i) => {
-    const g = new Graphics().circle(0, 0, 11).fill({ color: 0x161a24, alpha: 0.24 });
-    node.addChild(g);
-    return { g, phase: i / 6, speed: 0.22 + rand() * 0.08 };
+
+  const smokeTex = bakeCanvasTexture(64, 64, 1, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+    g.addColorStop(0, "rgba(26, 30, 42, 0.34)");
+    g.addColorStop(0.55, "rgba(22, 26, 36, 0.14)");
+    g.addColorStop(1, "rgba(22, 26, 36, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
   });
 
-  const drawOrganicFlame = (w: number, h: number, color: number, curveBias: number, alpha = 1): Graphics => {
-    const g = new Graphics();
-    g.moveTo(-w, 0)
-      .bezierCurveTo(-w * 1.15, -h * 0.34, -w * 0.25 + curveBias * 0.5, -h * 0.66, curveBias, -h)
-      .bezierCurveTo(w * 0.45 + curveBias * 0.4, -h * 0.62, w * 1.12, -h * 0.32, w, 0)
-      .quadraticCurveTo(0, w * 0.38, -w, 0)
-      .fill({ color, alpha });
-    return g;
+  const fireSmoke = Array.from({ length: 8 }, (_, i) => {
+    const sprite = new Sprite(smokeTex);
+    sprite.anchor.set(0.5);
+    node.addChild(sprite);
+    return {
+      sprite,
+      phase: i / 8 + rand() * 0.08,
+      speed: 0.18 + rand() * 0.07,
+      ox: (rand() - 0.5) * 14,
+      drift: 22 + rand() * 18,
+    };
+  });
+
+  const flamePuffTex = bakeCanvasTexture(64, 84, 1, (ctx, w, h) => {
+    const cx = w / 2;
+    const cy = h * 0.58;
+    const g = ctx.createRadialGradient(cx, cy, 3, cx, cy - 6, w * 0.48);
+    g.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+    g.addColorStop(0.32, "rgba(255, 255, 255, 0.72)");
+    g.addColorStop(0.68, "rgba(255, 255, 255, 0.22)");
+    g.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 4, w * 0.44, h * 0.46, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const coalPulse = new Graphics()
+    .ellipse(0, 2, 26, 11)
+    .fill({ color: 0xff6b22, alpha: 0.38 })
+    .ellipse(0, 1, 16, 7)
+    .fill({ color: 0xffbb44, alpha: 0.42 });
+  coalPulse.blendMode = "add";
+  node.addChild(coalPulse);
+
+  const plumes: FlamePlume[] = Array.from({ length: 28 }, (_, i) => {
+    const sprite = new Sprite(flamePuffTex);
+    sprite.anchor.set(0.5, 0.72);
+    sprite.blendMode = "add";
+    node.addChild(sprite);
+    const centerBias = (rand() - 0.5) * (rand() < 0.65 ? 18 : 30);
+    return {
+      sprite,
+      phase: (i / 28 + rand() * 0.06) % 1,
+      speed: 0.72 + rand() * 0.56,
+      baseX: centerBias,
+      baseY: 2 + (rand() - 0.5) * 6,
+      height: 44 + rand() * 30 - Math.abs(centerBias) * 0.65,
+      scaleX: 0.36 + rand() * 0.28,
+      scaleY: 0.42 + rand() * 0.32,
+      swayFreq: 5.2 + rand() * 4.5,
+      swayAmp: 3.5 + rand() * 6.5,
+      swayPhase: rand() * Math.PI * 2,
+    };
+  });
+
+  const coreFlames = new Graphics();
+  coreFlames.blendMode = "add";
+  node.addChild(coreFlames);
+
+  const drawLickingTongue = (
+    g: Graphics,
+    ox: number,
+    oy: number,
+    baseW: number,
+    h: number,
+    elapsed: number,
+    phase: number,
+    color: number,
+    alpha: number,
+  ) => {
+    const steps = 8;
+    const leftPts: Array<[number, number]> = [];
+    const rightPts: Array<[number, number]> = [];
+    let tipX = ox;
+    let tipY = oy - h;
+    for (let i = 0; i <= steps; i += 1) {
+      const u = i / steps;
+      const y = oy - u * h;
+      const wave =
+        Math.sin(u * 5.2 - elapsed * 8.4 + phase) * (5.2 * u) +
+        Math.sin(u * 9.5 - elapsed * 13.2 + phase * 1.7) * (2.4 * u);
+      const halfW = baseW * Math.pow(1 - u, 0.78) * (1 + 0.14 * Math.sin(u * 6 - elapsed * 7 + phase));
+      const cx = ox + wave;
+      if (i === steps) {
+        tipX = cx;
+        tipY = y;
+      } else {
+        leftPts.push([cx - halfW, y]);
+        rightPts.push([cx + halfW, y]);
+      }
+    }
+    g.moveTo(leftPts[0][0], leftPts[0][1]);
+    for (let i = 1; i < leftPts.length; i += 1) {
+      g.lineTo(leftPts[i][0], leftPts[i][1]);
+    }
+    g.lineTo(tipX, tipY);
+    for (let i = rightPts.length - 1; i >= 0; i -= 1) {
+      g.lineTo(rightPts[i][0], rightPts[i][1]);
+    }
+    g.quadraticCurveTo(ox, oy + baseW * 0.35, leftPts[0][0], leftPts[0][1]);
+    g.fill({ color, alpha });
   };
 
-  const tongueConfigs = [
-    { x: -16, y: -1, w: 12, h: 42, c: 0xc22e19, bias: -8, speed: 7.4, phase: 0.2, sway: 0.16, stretch: 0.18 },
-    { x: 16, y: -1, w: 12, h: 40, c: 0xc22e19, bias: 9, speed: 8.1, phase: 1.5, sway: 0.16, stretch: 0.2 },
-    { x: 0, y: -2, w: 22, h: 62, c: 0xd43b1a, bias: -3, speed: 6.4, phase: 0.8, sway: 0.11, stretch: 0.15 },
-    { x: -12, y: 0, w: 10, h: 46, c: 0xeb5e1a, bias: -6, speed: 9.2, phase: 2.1, sway: 0.15, stretch: 0.22 },
-    { x: 11, y: 0, w: 11, h: 49, c: 0xf0681e, bias: 7, speed: 8.6, phase: 3.4, sway: 0.15, stretch: 0.22 },
-    { x: -2, y: -1, w: 16, h: 58, c: 0xf77b20, bias: 4, speed: 7.8, phase: 0.4, sway: 0.12, stretch: 0.17 },
-    { x: -7, y: 1, w: 8, h: 38, c: 0xffa62e, bias: -4, speed: 10.6, phase: 1.9, sway: 0.17, stretch: 0.24 },
-    { x: 7, y: 1, w: 8, h: 41, c: 0xffaf33, bias: 5, speed: 11.2, phase: 4.1, sway: 0.17, stretch: 0.24 },
-    { x: 0, y: 1, w: 12, h: 48, c: 0xffc240, bias: -2, speed: 9.5, phase: 2.7, sway: 0.12, stretch: 0.18 },
-    { x: -3, y: 2, w: 6, h: 26, c: 0xffe680, bias: -1, speed: 12.2, phase: 0.9, sway: 0.1, stretch: 0.16 },
-    { x: 2, y: 2, w: 7, h: 30, c: 0xfff4bd, bias: 2, speed: 13.0, phase: 3.0, sway: 0.1, stretch: 0.18 },
-  ];
-
-  const tongues: FlameTongue[] = tongueConfigs.map((cfg) => {
-    const g = drawOrganicFlame(cfg.w, cfg.h, cfg.c, cfg.bias);
-    g.position.set(cfg.x, cfg.y);
-    node.addChild(g);
-    return {
-      g,
-      baseX: cfg.x,
-      baseY: cfg.y,
-      speed: cfg.speed,
-      phase: cfg.phase,
-      swayAmp: cfg.sway,
-      stretchAmp: cfg.stretch,
-    };
-  });
-
-  const flameWisps = Array.from({ length: 6 }, () => {
-    const g = drawOrganicFlame(4.2, 13, 0xff9b30, (rand() - 0.5) * 4, 0.85);
-    g.blendMode = "add";
-    node.addChild(g);
-    return {
-      g,
-      phase: rand(),
-      speed: 0.72 + rand() * 0.45,
-      ox: (rand() - 0.5) * 20,
-      drift: (rand() - 0.5) * 24,
-    };
-  });
-
-  const embers = Array.from({ length: 28 }, () => {
+  const embers = Array.from({ length: 24 }, () => {
     const g = new Graphics()
-      .circle(0, 0, 1.3 + rand() * 1.5)
-      .fill({ color: rand() > 0.35 ? 0xffcc5c : 0xff7026 });
+      .circle(0, 0, 1.1 + rand() * 1.2)
+      .fill({ color: rand() > 0.3 ? 0xffd26a : 0xff7b28 });
     g.blendMode = "add";
     node.addChild(g);
     return {
       g,
       phase: rand(),
-      speed: 0.24 + rand() * 0.28,
-      ox: (rand() - 0.5) * 22,
-      drift: (rand() - 0.5) * 68,
-      amp: 6 + rand() * 10,
+      speed: 0.24 + rand() * 0.3,
+      ox: (rand() - 0.5) * 20,
+      drift: (rand() - 0.5) * 58,
+      amp: 6 + rand() * 11,
     };
   });
 
@@ -881,40 +962,56 @@ const createCampfireProp = (): WorldProp => {
     update: (elapsed, _delta, dayT, nightT) => {
       const flicker =
         0.5 +
-        0.24 * Math.sin(elapsed * 9.3) +
-        0.16 * Math.sin(elapsed * 15.1 + 1.2) +
-        0.1 * Math.sin(elapsed * 24.7);
+        0.24 * Math.sin(elapsed * 8.6) +
+        0.16 * Math.sin(elapsed * 14.3 + 1.2) +
+        0.1 * Math.sin(elapsed * 22.9);
 
-      const scaleMod = lerp(1, 0.82, nightT);
-      warmGlow.alpha = (0.82 + flicker * 0.36) * lerp(1, 0.55, dayT) * lerp(1, 0.62, nightT);
-      warmGlow.scale.set(1 + 0.05 * Math.sin(elapsed * 5.8));
+      const scaleMod = lerp(1, 0.84, nightT);
+      const windLean = Math.sin(elapsed * 1.7) * 4.5 + Math.sin(elapsed * 3.9) * 2.2;
+
+      warmGlow.alpha = (0.76 + flicker * 0.34) * lerp(1, 0.55, dayT) * lerp(1, 0.65, nightT);
+      warmGlow.scale.set(1 + 0.045 * Math.sin(elapsed * 5.4));
+      coalPulse.alpha = 0.68 + flicker * 0.32;
 
       fireSmoke.forEach((s) => {
         const t = (elapsed * s.speed + s.phase) % 1;
-        s.g.position.set(t * 36 + Math.sin(t * 6 + s.phase * 8) * 6, -42 - t * 88);
-        s.g.scale.set(0.75 + t * 1.65);
-        s.g.alpha = Math.sin(t * Math.PI) * 0.32;
+        s.sprite.position.set(
+          s.ox + t * s.drift + windLean * t * 2.2 + Math.sin(t * 5.2 + s.phase * 9) * 5,
+          -34 - t * 94,
+        );
+        s.sprite.scale.set(0.55 + t * 1.45);
+        s.sprite.alpha = Math.sin(t * Math.PI) * lerp(0.52, 0.34, nightT);
       });
 
-      tongues.forEach((t) => {
-        const w = Math.sin(elapsed * t.speed + t.phase);
-        const h = Math.sin(elapsed * (t.speed * 1.27) + t.phase * 1.4);
-        t.g.scale.set((1 + 0.09 * w) * scaleMod, (1 + t.stretchAmp * h) * scaleMod);
-        t.g.skew.x = t.swayAmp * Math.sin(elapsed * (t.speed * 0.72) + t.phase * 2.1);
-        t.g.x = t.baseX + Math.sin(elapsed * (t.speed * 0.6) + t.phase) * 1.6;
+      plumes.forEach((p) => {
+        const t = (elapsed * p.speed + p.phase) % 1;
+        const rise = Math.pow(t, 0.88) * p.height * scaleMod;
+        const curl = Math.sin(elapsed * p.swayFreq + p.swayPhase + t * 4.2) * p.swayAmp * t;
+        const pullCenter = p.baseX * (1 - t * 0.52);
+        p.sprite.position.set(pullCenter + curl + windLean * t * 1.4, p.baseY - rise);
+        const sx = p.scaleX * (1 - t * 0.72) * (1 + 0.12 * Math.sin(elapsed * 9 + p.swayPhase)) * scaleMod;
+        const sy = p.scaleY * (0.78 + t * 0.55) * (1 - t * 0.58) * scaleMod;
+        p.sprite.scale.set(Math.max(0.04, sx), Math.max(0.04, sy));
+        p.sprite.rotation = (curl + windLean * t) * 0.028;
+        p.sprite.tint = sampleFireTint(t);
+        const fadeIn = Math.min(1, t / 0.14);
+        const fadeOut = Math.pow(1 - t, 1.35);
+        p.sprite.alpha = fadeIn * fadeOut * lerp(0.62, 0.48, nightT);
       });
 
-      flameWisps.forEach((fw) => {
-        const t = (elapsed * fw.speed + fw.phase) % 1;
-        fw.g.position.set(fw.ox + fw.drift * t + Math.sin(t * 9 + fw.phase * 8) * 3, -36 - t * 44);
-        fw.g.scale.set((1 - t * 0.75) * scaleMod, (0.9 + t * 0.4) * (1 - t * 0.65) * scaleMod);
-        fw.g.alpha = Math.sin(t * Math.PI) * 0.82;
-      });
+      coreFlames.clear();
+      drawLickingTongue(coreFlames, -6, 1, 9 * scaleMod, (34 + flicker * 8) * scaleMod, elapsed, 0.4, 0xf0651c, 0.36);
+      drawLickingTongue(coreFlames, 7, 1, 8.5 * scaleMod, (32 + flicker * 7) * scaleMod, elapsed, 2.3, 0xf27420, 0.34);
+      drawLickingTongue(coreFlames, 0, 2, 11 * scaleMod, (44 + flicker * 11) * scaleMod, elapsed, 1.1, 0xffa62e, 0.44);
+      drawLickingTongue(coreFlames, 0, 3, 6.2 * scaleMod, (24 + flicker * 6) * scaleMod, elapsed, 3.6, 0xfff0b2, 0.52);
 
       embers.forEach((e) => {
         const t = (elapsed * e.speed + e.phase) % 1;
-        e.g.position.set(e.ox + Math.sin(t * 7 + e.phase * 12) * e.amp + e.drift * t, -18 - t * 150);
-        e.g.alpha = Math.sin(t * Math.PI) * lerp(0.95, 0.55, nightT);
+        e.g.position.set(
+          e.ox + windLean * t * 2 + Math.sin(t * 7.5 + e.phase * 12) * e.amp + e.drift * t,
+          -14 - t * 142,
+        );
+        e.g.alpha = Math.sin(t * Math.PI) * lerp(0.92, 0.58, nightT);
         e.g.scale.set(1 - t * 0.65);
       });
     },
@@ -927,6 +1024,7 @@ export const buildWorldProps = (): WorldPropsResult => {
   const props: WorldProp[] = [];
   const lights: WorldLightSource[] = [];
   const chimneys: Array<{ x: number; y: number }> = [];
+  const obstacles: WorldObstacle[] = [];
 
   const addStaticSprite = (
     tex: Texture,
@@ -961,60 +1059,65 @@ export const buildWorldProps = (): WorldPropsResult => {
     return node;
   };
 
-  // --- 1. Hero Centerpieces ---
   props.push(createCardTableProp());
+  obstacles.push({ x: CX, y: CY - 106, rx: 56, ry: 22 });
   props.push(createCampfireProp());
   lights.push(
     { x: CX, y: CY + 6, radius: 325, color: "#ffa242", intensity: 0.96, flicker: 0.16, phase: 0, kind: "fire" },
     { x: CX + 30, y: CY - 134, radius: 52, color: "#f0b458", intensity: 0.36, flicker: 0.12, phase: 1.8, kind: "lamp" },
   );
 
-  // --- 2. 5 Distinct, Aged, Worn-Out 2.5D Buildings (scaled ~1.35x & tucked cleanly at perimeter edges!) ---
   const tavernTex = createSwaybackTavernTexture();
   addStaticSprite(tavernTex, 212, 232, 280, 250, 0.87, 0.94);
+  obstacles.push({ x: 210, y: 205, rx: 112, ry: 58 });
   lights.push({ x: 205, y: 194, radius: 132, color: "#e69640", intensity: 0.44, flicker: 0.08, phase: 0.7, kind: "window" });
   chimneys.push({ x: 146, y: 36 });
 
   const chapelTex = createLeaningChapelTexture();
   addStaticSprite(chapelTex, 1054, 284, 260, 298, 0.89, 0.96);
+  obstacles.push({ x: 1046, y: 254, rx: 106, ry: 58 });
   lights.push({ x: 1018, y: 194, radius: 112, color: "#de8f3a", intensity: 0.4, flicker: 0.06, phase: 1.4, kind: "window" });
 
   const hutTex = createSlumpedHutTexture();
   addStaticSprite(hutTex, 68, 464, 228, 206, 0.88, 0.92);
+  obstacles.push({ x: 76, y: 442, rx: 92, ry: 48 });
   chimneys.push({ x: 64, y: 312 });
 
   const hovelTex = createMasonHovelTexture();
   addStaticSprite(hovelTex, 232, 728, 262, 206, 0.88, 0.92);
+  obstacles.push({ x: 230, y: 702, rx: 104, ry: 54 });
   lights.push({ x: 184, y: 690, radius: 98, color: "#de8f3a", intensity: 0.36, flicker: 0.07, phase: 3.1, kind: "window" });
   chimneys.push({ x: 176, y: 604 });
 
   const smithyTex = createBlacksmithLeanToTexture();
   addStaticSprite(smithyTex, 1044, 706, 266, 224, 0.87, 0.92);
+  obstacles.push({ x: 1038, y: 678, rx: 106, ry: 54 });
   lights.push({ x: 1074, y: 682, radius: 150, color: "#f07428", intensity: 0.62, flicker: 0.16, phase: 4.0, kind: "forge" });
   chimneys.push({ x: 1094, y: 542 });
 
-  // --- 3. Landmarks: Wolf Den (North, framed cleanly below top HUD) & Omen Monoliths (South) ---
   props.push(createWolfDenProp());
+  obstacles.push({ x: 600, y: 150, rx: 94, ry: 32 });
   lights.push({ x: 600, y: 140, radius: 86, color: "#e03232", intensity: 0.4, flicker: 0.14, phase: 2.1, kind: "shrine" });
 
   props.push(createOmenMonolithsProp());
+  obstacles.push({ x: 600, y: 658, rx: 88, ry: 34 });
   lights.push({ x: 600, y: 660, radius: 136, color: "#9b76e8", intensity: 0.56, flicker: 0.1, phase: 1.1, kind: "shrine" });
 
-  // --- 4. SPARSE, COMPLETELY UNIQUE TREES (ONLY 7 TOTAL — ZERO COPY-PASTE WALL!) ---
-  // 1) Lightning-split pine (far top-left)
   addStaticSprite(createLightningSplitPineTexture(), 60, 192, 124, 178, 0.9, 0.96, 0.008, 0.4);
-  // 2) Dramatic gnarled leafless dead oak + perched watching raven (north-east)
+  obstacles.push({ x: 60, y: 184, rx: 32, ry: 20 });
   props.push(createGnarledDeadOakProp(848, 194));
-  // 3) Tall crooked leaning pine (far right mid)
+  obstacles.push({ x: 848, y: 184, rx: 40, ry: 24 });
   addStaticSprite(createAsymmetricPineTexture(311, -1), 1142, 422, 118, 172, 0.9, 0.96, 0.012, 1.3);
-  // 4 & 5) Two distinct splintered dead stumps with grasping roots
+  obstacles.push({ x: 1142, y: 414, rx: 32, ry: 20 });
   addStaticSprite(createTwistedStumpTexture(2), 1074, 496, 96, 86, 0.84, 0.92);
+  obstacles.push({ x: 1074, y: 488, rx: 34, ry: 22 });
   addStaticSprite(createTwistedStumpTexture(3), 854, 774, 96, 86, 0.84, 0.88);
-  // 6 & 7) Just two scraggly asymmetric dark pines at varied scales behind corners
+  obstacles.push({ x: 854, y: 766, rx: 34, ry: 22 });
   addStaticSprite(createAsymmetricPineTexture(521, 1), 356, 136, 118, 172, 0.9, 0.86, 0.01, 2.5);
+  obstacles.push({ x: 356, y: 128, rx: 30, ry: 18 });
   addStaticSprite(createAsymmetricPineTexture(733, -1), 960, 128, 118, 172, 0.9, 0.78, 0.01, 3.8);
+  obstacles.push({ x: 960, y: 120, rx: 28, ry: 18 });
 
-  // --- 5. Broken Wooden Fence Fragments & Moonlit Mossy Boulders ---
   const fenceTex = createBrokenFenceTexture();
   for (const [fx, fy, sc] of [
     [136, 368, 0.78],
@@ -1022,6 +1125,7 @@ export const buildWorldProps = (): WorldPropsResult => {
     [328, 720, 0.82],
   ] as const) {
     addStaticSprite(fenceTex, fx, fy, 74, 38, 0.84, sc);
+    obstacles.push({ x: fx, y: fy - 4, rx: 36, ry: 16 });
   }
 
   const boulderTex = createMoonlitBoulderTexture();
@@ -1032,7 +1136,8 @@ export const buildWorldProps = (): WorldPropsResult => {
     [945, 392, 0.78],
   ] as const) {
     addStaticSprite(boulderTex, bx, by, 62, 44, 0.8, sc);
+    obstacles.push({ x: bx, y: by - 4, rx: 30, ry: 18 });
   }
 
-  return { props, lights, chimneys };
+  return { props, lights, chimneys, obstacles };
 };
