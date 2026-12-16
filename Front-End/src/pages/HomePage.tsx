@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
 import { useGameStore } from "../store/gameStore";
 
@@ -43,6 +44,7 @@ function waitForGameJoin(code: string): Promise<void> {
 // ===== COMPONENT =====
 
 function HomePage() {
+  const navigate = useNavigate();
   const reset = useGameStore((s) => s.reset);
 
   const [selectedChar, setSelectedChar] = useState<CharacterData>(characters[0]);
@@ -208,6 +210,12 @@ function HomePage() {
             }}
           >
             JOIN GAME
+          </button>
+          <button
+            className="action-btn anim-btn anim-btn--3"
+            onClick={() => navigate("/art-preview")}
+          >
+            PLAY SOLO DEMO
           </button>
           <button
             className="action-btn anim-btn anim-btn--3"

@@ -6,8 +6,10 @@ import { useGameStore } from "../store/gameStore";
 import HowToPlay from "../components/HowToPlay";
 import ShareButton from "../components/ShareButton";
 import VillageCanvas from "../components/VillageCanvas";
+import { AudioSettingsControls } from "../components/AudioSettingsPanel";
 import "./WaitingRoom.css";
 import { gameActions, startPingInterval, stopPingInterval } from "../store/sockets";
+import { sandboxController } from "../sandbox/sandboxController";
 import { getSessionItem, setSessionItem } from "../utils/safeSessionStorage";
 
 // ===== CONSTANTS =====
@@ -72,6 +74,7 @@ function WaitingRoom() {
   const playerName = useGameStore((s) => s.playerName) || "Unknown";
   const playerId = useGameStore((s) => s.playerId) || "";
   const isHost = useGameStore((s) => s.isHost);
+  const sandboxMode = useGameStore((s) => s.sandboxMode);
   const players = useGameStore((s) => s.players);
   const timerSeconds = useGameStore((s) => s.timerSeconds);
   const reset = useGameStore((s) => s.reset);
@@ -120,10 +123,10 @@ function WaitingRoom() {
 
   // Ping measurement
   useEffect(() => {
-    if (!gameCode || !playerId) return;
+    if (sandboxMode || !gameCode || !playerId) return;
     startPingInterval(gameCode, playerId);
     return () => stopPingInterval();
-  }, [gameCode, playerId]);
+  }, [gameCode, playerId, sandboxMode]);
 
   // ===== HANDLERS =====
 
@@ -157,30 +160,42 @@ function WaitingRoom() {
   }, [gameCode]);
 
   const handleStartGame = useCallback(() => {
+    if (sandboxMode) {
+      sandboxController.startGame();
+      return;
+    }
     gameActions.startGame({ gameCode, playerId });
-  }, [gameCode, playerId]);
+  }, [gameCode, playerId, sandboxMode]);
 
   const handleUpdateSettings = useCallback(() => {
+    if (sandboxMode) {
+      sandboxController.updateTimer(settingsRef.current.timer);
+      setSettingsModalOpen(false);
+      return;
+    }
     gameActions.settingsUpdate({ gameCode, playerId, settings: settingsRef.current });
     setSettingsModalOpen(false);
-  }, [gameCode, playerId]);
+  }, [gameCode, playerId, sandboxMode]);
 
   const handleLeave = useCallback(() => {
+    if (sandboxMode) {
+      sandboxController.stop();
+      navigate("/");
+      return;
+    }
     gameActions.leaveGame({ gameCode, playerId });
     reset();
     navigate("/");
-  }, [gameCode, playerId, navigate, reset]);
+  }, [gameCode, playerId, navigate, reset, sandboxMode]);
 
   const handleReady = useCallback(() => {
-    const currentReady = players.find((p) => p.id === playerId)?.isReady ?? false;
-    if (window.location.pathname === "/art-preview") {
-      useGameStore.setState({
-        players: players.map((p) => (p.id === playerId ? { ...p, isReady: !currentReady } : p)),
-      });
+    if (sandboxMode || window.location.pathname === "/art-preview") {
+      sandboxController.toggleLocalReady();
       return;
     }
+    const currentReady = players.find((p) => p.id === playerId)?.isReady ?? false;
     gameActions.playerReady({ gameCode, playerId, ready: !currentReady });
-  }, [players, gameCode, playerId]);
+  }, [players, gameCode, playerId, sandboxMode]);
 
   const handleHintClick = useCallback(() => {
     setHtpOpen(true);
@@ -214,10 +229,15 @@ function WaitingRoom() {
       setRenameError("Name must be 20 characters or less");
       return;
     }
+    if (sandboxMode) {
+      sandboxController.renameLocal(trimmed);
+      setRenameModalOpen(false);
+      return;
+    }
     gameActions.changeName({ gameCode, playerId, newName: trimmed });
     setSessionItem("werewolf_playerName", trimmed);
     setRenameModalOpen(false);
-  }, [renameValue, gameCode, playerId]);
+  }, [renameValue, gameCode, playerId, sandboxMode]);
 
   // ===== DERIVED =====
 
@@ -237,14 +257,12 @@ function WaitingRoom() {
       <div className="wr-hud-top">
         <div className="wr-hud-bar wr-anim-title">
           <div className="wr-hud-left">
-            {isHost && (
-              <button className="wr-settings-btn" onClick={() => setSettingsModalOpen(true)} aria-label="Settings">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                </svg>
-              </button>
-            )}
+            <button className="wr-settings-btn" onClick={() => setSettingsModalOpen(true)} aria-label="Settings">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
             <button className="wr-hud-code" onClick={handleCopyCode}>
               <span className="wr-hud-code-value">{gameCode?.toUpperCase()}</span>
               <span className="wr-hud-code-hint">{copied ? "COPIED" : "COPY"}</span>
@@ -378,36 +396,51 @@ function WaitingRoom() {
               </button>
             </div>
             <div className="wr-settings-body">
-              <div className="wr-settings-option">
-                <span className="wr-settings-option-label">DISCUSSION TIMER</span>
-                <span className="wr-settings-option-hint">Minutes per discussion round</span>
-                <div className="wr-settings-timer-options">
-                  {Object.entries(TimerOption).map(([label, value]) => (
-                    <button
-                      key={label}
-                      className={`wr-settings-timer-btn ${settings.timer === value ? "wr-settings-timer-btn--active" : ""}`}
-                      onClick={() => {
-                        setSettings((prev) => {
-                          const updated = { ...prev, timer: value as TimerOption };
-                          settingsRef.current = updated;
-                          return updated;
-                        });
-                      }}
-                    >
-                      <span className="wr-settings-timer-value">{value}</span>
-                      <span className="wr-settings-timer-label">{label}</span>
-                    </button>
-                  ))}
+              {isHost && (
+                <div className="wr-settings-option">
+                  <span className="wr-settings-option-label">DISCUSSION TIMER</span>
+                  <span className="wr-settings-option-hint">Minutes per discussion round</span>
+                  <div className="wr-settings-timer-options">
+                    {Object.entries(TimerOption).map(([label, value]) => (
+                      <button
+                        key={label}
+                        className={`wr-settings-timer-btn ${settings.timer === value ? "wr-settings-timer-btn--active" : ""}`}
+                        onClick={() => {
+                          setSettings((prev) => {
+                            const updated = { ...prev, timer: value as TimerOption };
+                            settingsRef.current = updated;
+                            return updated;
+                          });
+                        }}
+                      >
+                        <span className="wr-settings-timer-value">{value}</span>
+                        <span className="wr-settings-timer-label">{label}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
+              )}
+              <div className="wr-settings-option">
+                <span className="wr-settings-option-label">AUDIO</span>
+                <span className="wr-settings-option-hint">Toggle and balance sound channels</span>
+                <AudioSettingsControls />
               </div>
             </div>
             <div className="wr-settings-footer">
-              <button className="wr-settings-cancel" onClick={() => { const timer = timerSeconds === null ? DEFAULT_TIMER : (timerSeconds / 60) as TimerOption; const reverted = { ...settings, timer }; setSettings(reverted); settingsRef.current = reverted; setSettingsModalOpen(false); }}>
-                CANCEL
-              </button>
-              <button className="wr-settings-save" onClick={handleUpdateSettings}>
-                SAVE
-              </button>
+              {isHost ? (
+                <>
+                  <button className="wr-settings-cancel" onClick={() => { const timer = timerSeconds === null ? DEFAULT_TIMER : (timerSeconds / 60) as TimerOption; const reverted = { ...settings, timer }; setSettings(reverted); settingsRef.current = reverted; setSettingsModalOpen(false); }}>
+                    CANCEL
+                  </button>
+                  <button className="wr-settings-save" onClick={handleUpdateSettings}>
+                    SAVE
+                  </button>
+                </>
+              ) : (
+                <button className="wr-settings-save" onClick={() => setSettingsModalOpen(false)}>
+                  DONE
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { UpdateGamePayload } from "@werewolf/shared";
+import type { SuspectTag } from "../village/types";
 
 export interface PlayerInfo {
   id: string;
@@ -63,16 +64,20 @@ export interface GameStore {
   // Players list
   players: PlayerInfo[];
 
-  // Connection & UI feedback
   connectionStatus: "connected" | "disconnected" | "reconnecting";
   lastError: string | null;
+  suspectTags: Record<string, SuspectTag>;
+  sandboxMode: boolean;
 
-  // Actions
   setSession: (data: { gameCode: string; playerId: string; playerName: string; isHost: boolean; sessionToken?: string | null }) => void;
   setIsHost: (isHost: boolean) => void;
   setPings: (pings: Record<string, number>) => void;
   setConnectionStatus: (status: "connected" | "disconnected" | "reconnecting") => void;
   setLastError: (message: string | null) => void;
+  cycleSuspectTag: (playerId: string) => void;
+  setSuspectTag: (playerId: string, tag: SuspectTag | null) => void;
+  clearSuspectTags: () => void;
+  setSandboxMode: (value: boolean) => void;
   setRoleInfo: (data: { roleName: string; roleTeam: string; roleDescription?: string }) => void;
   setHasConfirmedRole: (value: boolean) => void;
   setNightData: (data: Partial<Pick<GameStore, "roleQueue" | "groundCards" | "initialActiveRole" | "hasPerformedAction" | "lastActionResult">>) => void;
@@ -121,7 +126,11 @@ const initialState = {
   players: [],
   connectionStatus: "connected" as const,
   lastError: null,
+  suspectTags: {} as Record<string, SuspectTag>,
+  sandboxMode: false,
 };
+
+const SUSPECT_ORDER: Array<SuspectTag | null> = ["sus", "wolf", "safe", "joker", null];
 
 export const useGameStore = create<GameStore>()(
   persist(
@@ -149,6 +158,29 @@ export const useGameStore = create<GameStore>()(
       setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
 
       setLastError: (lastError) => set({ lastError }),
+
+      cycleSuspectTag: (playerId) =>
+        set((state) => {
+          const current = state.suspectTags[playerId] ?? null;
+          const idx = SUSPECT_ORDER.indexOf(current);
+          const next = SUSPECT_ORDER[(idx + 1) % SUSPECT_ORDER.length];
+          const nextTags = { ...state.suspectTags };
+          if (next === null) delete nextTags[playerId];
+          else nextTags[playerId] = next;
+          return { suspectTags: nextTags };
+        }),
+
+      setSuspectTag: (playerId, tag) =>
+        set((state) => {
+          const nextTags = { ...state.suspectTags };
+          if (tag === null) delete nextTags[playerId];
+          else nextTags[playerId] = tag;
+          return { suspectTags: nextTags };
+        }),
+
+      clearSuspectTags: () => set({ suspectTags: {} }),
+
+      setSandboxMode: (sandboxMode) => set({ sandboxMode }),
 
 
       setRoleInfo: (data) =>
@@ -238,6 +270,7 @@ export const useGameStore = create<GameStore>()(
             votes: snapshot.resultsVotes ?? [],
             playerRoles: snapshot.resultsPlayerRoles ?? [],
             actionHistory: snapshot.actionHistory ?? [],
+            suspectTags: snapshot.phase === "waiting" ? {} : state.suspectTags,
           };
         }),
     }),

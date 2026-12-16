@@ -6,6 +6,9 @@ import "./Discussion.css";
 
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
+import { sandboxController } from "../sandbox/sandboxController";
+import { soundEngine } from "../utils/soundEngine";
+import { SuspectPinboard } from "../components/NightRitualOverlays";
 import LeaveConfirmModal from "../components/LeaveConfirmModal";
 import VillageCanvas from "../components/VillageCanvas";
 
@@ -37,12 +40,18 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 // ===== COMPONENT =====
 
 function Discussion() {
-  const { gameCode } = useParams();
+  const { gameCode: routeGameCode } = useParams();
   const navigate = useNavigate();
 
+  const storeGameCode = useGameStore((s) => s.gameCode);
+  const gameCode = routeGameCode || storeGameCode || "";
   const playerId = useGameStore((s) => s.playerId) || "";
+  const sandboxMode = useGameStore((s) => s.sandboxMode);
   const players = useGameStore((s) => s.players);
   const isHost = useGameStore((s) => s.isHost);
+  const suspectTags = useGameStore((s) => s.suspectTags);
+  const setSuspectTag = useGameStore((s) => s.setSuspectTag);
+  const clearSuspectTags = useGameStore((s) => s.clearSuspectTags);
   const totalSeconds = useGameStore((s) => s.timerSeconds) || 360;
   const storeStartedAt = useGameStore((s) => s.startedAt);
   const roleName = useGameStore((s) => s.roleName) || "";
@@ -56,6 +65,7 @@ function Discussion() {
     return Math.max(totalSeconds - elapsed, 0);
   });
   const [showResult, setShowResult] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [showPhaseInfo, setShowPhaseInfo] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
@@ -103,13 +113,18 @@ function Discussion() {
 
   const skipToVote = useCallback(() => {
     if (skipping) return;
+    soundEngine.playClick();
+    if (sandboxMode) {
+      sandboxController.startVote();
+      return;
+    }
     setSkipping(true);
     gameActions.skipToVote({ gameCode: gameCode!, playerId });
     skipTimeoutRef.current = setTimeout(() => {
       setSkipping(false);
       setSecondsLeft(Math.max(totalSeconds - Math.floor((Date.now() - startedAt) / 1000), 0));
     }, 8000);
-  }, [skipping, gameCode, playerId, totalSeconds, startedAt]);
+  }, [skipping, sandboxMode, gameCode, playerId, totalSeconds, startedAt]);
 
   useEffect(() => () => { if (skipTimeoutRef.current) clearTimeout(skipTimeoutRef.current); }, []);
 
@@ -141,6 +156,15 @@ function Discussion() {
           </div>
 
           <div className="disc-hud-actions">
+            <button
+              className="disc-skip-btn disc-skip-btn--compact"
+              onClick={() => {
+                soundEngine.playClick();
+                setNotesOpen((o) => !o);
+              }}
+            >
+              NOTES{Object.keys(suspectTags).length > 0 ? ` (${Object.keys(suspectTags).length})` : ""}
+            </button>
             {isHost && secondsLeft > 0 && (
               <button className="disc-skip-btn disc-skip-btn--compact" onClick={skipToVote} disabled={skipping}>
                 {skipping ? "SKIPPING..." : "SKIP TO VOTE"}
@@ -220,11 +244,34 @@ function Discussion() {
         </div>
       )}
 
-      {/* Leave button */}
+      {notesOpen && (
+        <SuspectPinboard
+          players={players}
+          localPlayerId={playerId}
+          suspectTags={suspectTags}
+          onSelectTag={setSuspectTag}
+          onClearAll={clearSuspectTags}
+          onClose={() => setNotesOpen(false)}
+        />
+      )}
+
       <button className="rr-leave-btn" onClick={() => setShowLeaveConfirm(true)}>
         LEAVE
       </button>
-      {showLeaveConfirm && <LeaveConfirmModal onCancel={() => setShowLeaveConfirm(false)} onConfirm={() => { gameActions.leaveGame({ gameCode: gameCode!, playerId }); useGameStore.getState().reset(); navigate("/"); }} />}
+      {showLeaveConfirm && (
+        <LeaveConfirmModal
+          onCancel={() => setShowLeaveConfirm(false)}
+          onConfirm={() => {
+            if (sandboxMode) {
+              sandboxController.stop();
+            } else {
+              gameActions.leaveGame({ gameCode: gameCode!, playerId });
+              useGameStore.getState().reset();
+            }
+            navigate("/");
+          }}
+        />
+      )}
     </div>
   );
 }

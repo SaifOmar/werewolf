@@ -201,6 +201,8 @@
 
 .home-button-row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: clamp(10px, 1.5vw, 20px);
   margin-top: clamp(6px, 1.2vw, 16px);
 }

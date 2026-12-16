@@ -5,15 +5,20 @@ import { buildVoteInteractables } from "../village/resultsReplay";
 import type { NightInteractable } from "../village/types";
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
+import { sandboxController } from "../sandbox/sandboxController";
+import { soundEngine } from "../utils/soundEngine";
 import { triggerHaptic } from "../utils/haptics";
 import LeaveConfirmModal from "../components/LeaveConfirmModal";
 import "./Vote.css";
 
 function Vote() {
-  const { gameCode } = useParams();
+  const { gameCode: routeGameCode } = useParams();
   const navigate = useNavigate();
 
+  const storeGameCode = useGameStore((s) => s.gameCode);
+  const gameCode = routeGameCode || storeGameCode || "";
   const playerId = useGameStore((s) => s.playerId) || "";
+  const sandboxMode = useGameStore((s) => s.sandboxMode);
   const isHost = useGameStore((s) => s.isHost);
   const storePlayers = useGameStore((s) => s.players);
   const hasVotedStore = useGameStore((s) => s.hasVoted);
@@ -38,15 +43,20 @@ function Vote() {
 
   const castVote = useCallback(
     (targetId: string) => {
-      if (!canVote || !gameCode) return;
+      if (!canVote || (!gameCode && !sandboxMode)) return;
+      soundEngine.playVote();
       triggerHaptic([16, 40, 20]);
       setLocalVotedId(targetId);
       setHasVoted(true);
       setVotedForId(targetId);
       setListOpen(false);
-      gameActions.vote({ gameCode, playerId, votedPlayerId: targetId });
+      if (sandboxMode) {
+        sandboxController.castLocalVote(targetId);
+        return;
+      }
+      gameActions.vote({ gameCode: gameCode!, playerId, votedPlayerId: targetId });
     },
-    [canVote, gameCode, playerId, setHasVoted, setVotedForId],
+    [canVote, gameCode, sandboxMode, playerId, setHasVoted, setVotedForId],
   );
 
   const handleVoteInteract = useCallback(
@@ -58,12 +68,17 @@ function Vote() {
   );
 
   const handleForceVotes = useCallback(() => {
-    if (forcing || !gameCode) return;
-    setForcing(true);
+    if (forcing || (!gameCode && !sandboxMode)) return;
+    soundEngine.playClick();
     setShowForceConfirm(false);
-    gameActions.forceVotes({ gameCode, playerId });
+    if (sandboxMode) {
+      sandboxController.forceVotes();
+      return;
+    }
+    setForcing(true);
+    gameActions.forceVotes({ gameCode: gameCode!, playerId });
     forceTimeoutRef.current = setTimeout(() => setForcing(false), 3000);
-  }, [forcing, gameCode, playerId]);
+  }, [forcing, gameCode, sandboxMode, playerId]);
 
   const interactables = useMemo(
     () =>
@@ -187,8 +202,12 @@ function Vote() {
         <LeaveConfirmModal
           onCancel={() => setShowLeaveConfirm(false)}
           onConfirm={() => {
-            gameActions.leaveGame({ gameCode: gameCode!, playerId });
-            useGameStore.getState().reset();
+            if (sandboxMode) {
+              sandboxController.stop();
+            } else {
+              gameActions.leaveGame({ gameCode: gameCode!, playerId });
+              useGameStore.getState().reset();
+            }
             navigate("/");
           }}
         />

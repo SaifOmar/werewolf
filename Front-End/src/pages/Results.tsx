@@ -4,6 +4,8 @@ import VillageCanvas from "../components/VillageCanvas";
 import { buildReplaySteps } from "../village/resultsReplay";
 import { useGameStore } from "../store/gameStore";
 import { gameActions } from "../store/sockets";
+import { sandboxController } from "../sandbox/sandboxController";
+import { soundEngine } from "../utils/soundEngine";
 import LeaveConfirmModal from "../components/LeaveConfirmModal";
 import "./Results.css";
 
@@ -28,10 +30,13 @@ function getWinnerColorClass(winners: string): string {
 }
 
 function Results() {
-  const { gameCode } = useParams();
+  const { gameCode: routeGameCode } = useParams();
   const navigate = useNavigate();
 
+  const storeGameCode = useGameStore((s) => s.gameCode);
+  const gameCode = routeGameCode || storeGameCode || "";
   const playerId = useGameStore((s) => s.playerId) || "";
+  const sandboxMode = useGameStore((s) => s.sandboxMode);
   const isHost = useGameStore((s) => s.isHost);
   const storePlayers = useGameStore((s) => s.players);
   const winners = useGameStore((s) => s.winners) || "";
@@ -84,6 +89,11 @@ function Results() {
   );
 
   const handleRestart = () => {
+    soundEngine.playClick();
+    if (sandboxMode) {
+      sandboxController.start({ allReady: true });
+      return;
+    }
     setRestarting(true);
     setRestartError(false);
     gameActions.restartGame({ gameCode: gameCode!, playerId });
@@ -98,6 +108,12 @@ function Results() {
   const mostVotedPlayer = eliminatedPlayerId ? playerRoles.find((p) => p.playerId === eliminatedPlayerId) : null;
   const myRole = playerRoles.find((p) => p.playerId === playerId);
   const didIWin = myRole ? winners === getTeam(myRole.role) : false;
+
+  useEffect(() => {
+    if (!isLoading) {
+      soundEngine.playResults(didIWin);
+    }
+  }, [isLoading, didIWin]);
 
   const winnerLabel =
     winners === "villain"
@@ -252,8 +268,12 @@ function Results() {
         <LeaveConfirmModal
           onCancel={() => setShowLeaveConfirm(false)}
           onConfirm={() => {
-            gameActions.leaveGame({ gameCode: gameCode!, playerId });
-            reset();
+            if (sandboxMode) {
+              sandboxController.stop();
+            } else {
+              gameActions.leaveGame({ gameCode: gameCode!, playerId });
+              reset();
+            }
             navigate("/");
           }}
         />
